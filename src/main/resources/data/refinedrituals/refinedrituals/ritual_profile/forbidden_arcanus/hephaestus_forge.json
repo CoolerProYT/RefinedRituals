@@ -1,0 +1,47 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "forbidden_arcanus"
+    }
+  ],
+  "core": "forbidden_arcanus:hephaestus_forge",
+  "groups": [
+    {
+      "blocks": "#forbidden_arcanus:pedestals",
+      "radius": [
+        4,
+        4,
+        4
+      ],
+      "fill": "one_each",
+      "access": "click"
+    }
+  ],
+  "core_input": {
+    "select": "recipe",
+    "recipe": {
+      "type": "forbidden_arcanus:hephaestus_forge/ritual",
+      "field": "main_ingredient",
+      "result_field": "result.result_item"
+    },
+    "fallback": "refuse",
+    "slot": 4,
+    "access": "menu"
+  },
+  "activations": [
+    {
+      "type": "use_item",
+      "item": "#forbidden_arcanus:blacksmith_gavel",
+      "source": "network",
+      "click": "place",
+      "when_data": "valid_ritual",
+      "repeat": true
+    }
+  ],
+  "collect": {
+    "core": true,
+    "leftovers": true
+  },
+  "timeout": 6000
+}

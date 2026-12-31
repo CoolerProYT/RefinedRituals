@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "com.coolerpromc.refinedrituals.mixin.neovitae",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "AraVitaeTileMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

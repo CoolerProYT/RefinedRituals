@@ -1,0 +1,63 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "occultism"
+    }
+  ],
+  "core": [
+    "occultism:golden_sacrificial_bowl",
+    "occultism:iesnium_sacrificial_bowl",
+    "occultism:dark_golden_sacrificial_bowl",
+    "occultism:dark_iesnium_sacrificial_bowl",
+    "occultism:celestial_chalice",
+    "occultism:eldritch_chalice"
+  ],
+  "groups": [
+    {
+      "blocks": {
+        "blocks": [
+          "occultism:sacrificial_bowl",
+          "occultism:copper_sacrificial_bowl",
+          "occultism:silver_sacrificial_bowl",
+          "occultism:dark_sacrificial_bowl",
+          "occultism:dark_copper_sacrificial_bowl",
+          "occultism:dark_silver_sacrificial_bowl"
+        ]
+      },
+      "radius": [
+        8,
+        3,
+        8
+      ],
+      "fill": "one_each"
+    }
+  ],
+  "core_input": {
+    "select": "recipe",
+    "recipe": {
+      "type": "occultism:ritual",
+      "field": "activation_item",
+      "result_field": "result"
+    },
+    "fallback": "first",
+    "simulate": false
+  },
+  "collect": {
+    "core": false,
+    "leftovers": true,
+    "item_entity_radius": 4,
+    "containers": {
+      "blocks": [
+        "occultism:ritual_catcher",
+        "occultism:ritual_catcher_dark"
+      ],
+      "radius": [
+        10,
+        10,
+        10
+      ]
+    }
+  },
+  "timeout": 12000
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": "#c:ingots/quartz_enriched_iron",
+    "b": "#c:glass_blocks",
+    "c": "refinedstorage:destruction_core",
+    "d": "refinedstorage:construction_core",
+    "x": "refinedstorage:advanced_processor"
+  },
+  "pattern": [
+    "aba",
+    "cxd",
+    "aba"
+  ],
+  "result": {
+    "id": "refinedrituals:ritual_assembler"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "working=false": {
+      "model": "refinedrituals:block/ritual_assembler"
+    },
+    "working=true": {
+      "model": "refinedrituals:block/ritual_assembler_working"
+    }
+  }
+}

@@ -1,0 +1,45 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="${mod_license}"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+authors="${mod_authors}"
+description='''
+A Refined Storage addon that lets autocrafting drive altars, rituals, pedestal multiblocks and in-world block conversions from other mods.
+Integrations are data-driven "ritual profiles", so new mods can be supported with a datapack.
+'''
+
+[[mixins]]
+config="${mod_id}.mixins.json"
+
+[[mixins]]
+config="${mod_id}.neovitae.mixins.json"
+requiredMods=["neovitae"]
+
+[[mixins]]
+config="${mod_id}.neovitae_jei.mixins.json"
+requiredMods=["neovitae", "refinedstorage_jei_integration"]
+
+[[dependencies.${mod_id}]]
+    modId="neoforge"
+    type="required"
+    versionRange="${neo_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="minecraft"
+    type="required"
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="refinedstorage"
+    type="required"
+    versionRange="${refinedstorage_version_range}"
+    ordering="AFTER"
+    side="BOTH"

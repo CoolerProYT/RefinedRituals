@@ -1,0 +1,47 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "rootsclassic"
+    }
+  ],
+  "core": "rootsclassic:altar",
+  "groups": [
+    {
+      "blocks": "rootsclassic:brazier",
+      "radius": [
+        4,
+        0,
+        4
+      ],
+      "fill": "one_each",
+      "access": "click"
+    }
+  ],
+  "core_input": {
+    "select": "recipe",
+    "recipe": {
+      "type": "rootsclassic:ritual",
+      "field": "ingredients",
+      "result_field": "effectConfig.result",
+      "multiple": true
+    },
+    "fallback": "refuse",
+    "access": "click"
+  },
+  "activations": [
+    {
+      "type": "use_item",
+      "click": "block",
+      "sneak": true,
+      "repeat": true,
+      "interval": 40
+    }
+  ],
+  "collect": {
+    "core": false,
+    "leftovers": true,
+    "item_entity_radius": 2
+  },
+  "timeout": 1200
+}

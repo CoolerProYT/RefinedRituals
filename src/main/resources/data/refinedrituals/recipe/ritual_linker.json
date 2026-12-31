@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "tools",
+  "key": {
+    "a": "#c:ingots/quartz_enriched_iron",
+    "p": "refinedstorage:basic_processor"
+  },
+  "pattern": [
+    "  p",
+    " a ",
+    "a  "
+  ],
+  "result": {
+    "id": "refinedrituals:ritual_linker"
+  }
+}

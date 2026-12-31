@@ -1,0 +1,35 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "extendedcrafting"
+    }
+  ],
+  "core": "extendedcrafting:crafting_core",
+  "groups": [
+    {
+      "blocks": "extendedcrafting:pedestal",
+      "radius": [
+        3,
+        0,
+        3
+      ],
+      "fill": "one_each"
+    }
+  ],
+  "core_input": {
+    "select": "recipe",
+    "recipe": {
+      "type": "extendedcrafting:combination",
+      "field": "input",
+      "result_field": "result"
+    },
+    "fallback": "first",
+    "slot": 0
+  },
+  "collect": {
+    "core": true,
+    "leftovers": true
+  },
+  "timeout": 12000
+}

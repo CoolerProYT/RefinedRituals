@@ -1,0 +1,189 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'net.neoforged.moddev' version '2.0.150'
+    id 'me.modmuss50.mod-publish-plugin' version '2.2.0'
+    id 'idea'
+}
+
+tasks.named('wrapper', Wrapper).configure {
+    distributionType = Wrapper.DistributionType.BIN
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = "${mod_id}-${minecraft_version}"
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+java.withSourcesJar()
+
+repositories {
+    mavenCentral()
+    exclusiveContent {
+        forRepository { maven { url = "https://cursemaven.com" } }
+        filter { includeGroup "curse.maven" }
+    }
+    exclusiveContent {
+        forRepository { maven { url = "https://api.modrinth.com/maven" } }
+        filter { includeGroup "maven.modrinth" }
+    }
+    exclusiveContent {
+        forRepository { maven { url = "https://maven.creeperhost.net" } }
+        filter { includeGroup "com.refinedmods.refinedstorage" }
+    }
+    exclusiveContent {
+        forRepository { maven { url = "https://maven.coolerpromc.com/releases/" } }
+        filter { includeGroup "com.coolerpromc.mctest" }
+    }
+}
+
+neoForge {
+    version = project.neo_version
+
+    runs {
+        client {
+            client()
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+        server {
+            server()
+            programArgument '--nogui'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+        configureEach {
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.DEBUG
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+configurations {
+    runtimeClasspath.extendsFrom localRuntime
+}
+
+dependencies {
+    implementation "com.refinedmods.refinedstorage:refinedstorage-neoforge:${refinedstorage_version}"
+
+    compileOnly "org.apiguardian:apiguardian-api:1.1.2"
+    compileOnly "maven.modrinth:refined-storage-jei-integration:VXzEqMdt" // 2.1.0
+    localRuntime "maven.modrinth:refined-storage-jei-integration:VXzEqMdt"
+    compileOnly "maven.modrinth:refined-types:SHgltSnX" // 1.0.4
+    localRuntime "maven.modrinth:refined-types:SHgltSnX"
+    localRuntime "maven.modrinth:cable-tiers:aK01LpVq" // 1.0.7
+    localRuntime "maven.modrinth:extrastorage:2sqUgngy" // 6.1.2
+    localRuntime "maven.modrinth:edivadlib:srSF6gqV" // 4.0.1
+
+    compileOnly "curse.maven:jade-324717:${jade_file_id}"
+    localRuntime "curse.maven:jade-324717:${jade_file_id}"
+
+    localRuntime "curse.maven:mystical-agriculture-246640:10120402" // 9.0.12
+    localRuntime "curse.maven:cucumber-272335:9459215" // 9.0.8
+    localRuntime "curse.maven:occultism-361026:10606860" // 1.268.2
+    localRuntime "curse.maven:curios-309927:10293228" // 15.0.1
+    localRuntime "curse.maven:geckolib-388172:9770647" // 5.5.3
+    localRuntime "curse.maven:modonomicon-538392:10570493" // 2.27.1
+    localRuntime "curse.maven:just-dire-things-1002348:8251776" // 1.6.11
+    compileOnly "maven.modrinth:neovitae:YYLapFeB" // 1.1.60
+    localRuntime "maven.modrinth:neovitae:YYLapFeB"
+    localRuntime "curse.maven:extended-crafting-268387:9042099" // 8.0.3
+    compileOnly "curse.maven:powah-633483:8025339" // 7.0.4-alpha
+    localRuntime "curse.maven:powah-633483:8025339"
+    localRuntime "org.appliedenergistics:guideme:26.1.17-beta"
+    localRuntime "curse.maven:cloth-config-348521:10271460" // 26.1.170
+    compileOnly "curse.maven:forbidden-arcanus-309858:9774018" // 2.8.0
+    localRuntime "curse.maven:forbidden-arcanus-309858:9774018"
+    compileOnly "curse.maven:valhelsia-core-416935:9673997" // 1.1.7
+    localRuntime "curse.maven:valhelsia-core-416935:9673997"
+    compileOnly "curse.maven:roots-classic-295780:8757288" // 1.6.7
+    localRuntime "curse.maven:roots-classic-295780:8757288"
+    localRuntime "curse.maven:jei-238222:9751901" // 29.54.0.123
+    localRuntime "curse.maven:mezzconfig-1689768:10459384" // 0.7.6
+
+    localRuntime("com.coolerpromc.mctest:mctest-neoforge-26.1.2:26.1.2.2") { transitive = false }
+}
+
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var replaceProperties = [minecraft_version      : minecraft_version,
+                             minecraft_version_range: minecraft_version_range,
+                             neo_version            : neo_version,
+                             neo_version_range      : neo_version_range,
+                             refinedstorage_version_range: refinedstorage_version_range,
+                             mod_id                 : mod_id,
+                             mod_name               : mod_name,
+                             mod_license            : mod_license,
+                             mod_version            : mod_version,
+                             mod_authors            : mod_authors,]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from "src/main/templates"
+    into "build/generated/sources/modMetadata"
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+publishing {
+    publications {
+        register('mavenJava', MavenPublication) {
+            artifactId "${mod_id}-neoforge-${minecraft_version}"
+            from components.java
+        }
+    }
+    repositories {
+        maven {
+            url = findProperty("maven_url")
+            credentials {
+                username = findProperty("maven_username")
+                password = findProperty("maven_password")
+            }
+        }
+    }
+}
+
+tasks.withType(PublishToMavenRepository).configureEach {
+    notCompatibleWithConfigurationCache("the maven password expires")
+}
+
+publishMods {
+    file.set(jar.archiveFile)
+    changelog = rootProject.file("changelog.md").text
+    type = BETA
+    modLoaders.add("neoforge")
+    displayName = mod_id + "-" + project.version + "+" + minecraft_version
+
+    curseforge {
+        projectId = findProperty("curseforge_project_id")
+        accessToken = findProperty("CF_TOKEN")
+        minecraftVersions.add(minecraft_version)
+        client = true
+        server = true
+        requires("refined-storage")
+    }
+
+    modrinth {
+        projectId = findProperty("modrinth_project_id")
+        environment = CLIENT_AND_SERVER
+        accessToken = findProperty("MODRINTH_TOKEN")
+        minecraftVersions.add(minecraft_version)
+        requires("refined-storage")
+    }
+}
+
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
+}

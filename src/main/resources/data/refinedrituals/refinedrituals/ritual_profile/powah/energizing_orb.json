@@ -1,0 +1,17 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "powah"
+    }
+  ],
+  "core": "powah:energizing_orb",
+  "core_input": {
+    "select": "all"
+  },
+  "collect": {
+    "core": true,
+    "leftovers": false
+  },
+  "timeout": 36000
+}

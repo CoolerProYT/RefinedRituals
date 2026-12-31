@@ -1,0 +1,38 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "justdirethings"
+    }
+  ],
+  "mode": "world_transform",
+  "core": "justdirethings:gooblock_tier4",
+  "core_input": {
+    "fluids": [
+      "justdirethings:unrefined_t2_fluid_source",
+      "justdirethings:unrefined_t3_fluid_source",
+      "justdirethings:unrefined_t4_fluid_source",
+      "justdirethings:unstable_portal_fluid_source"
+    ]
+  },
+  "activations": [
+    {
+      "type": "use_item",
+      "item": "#justdirethings:goo_revive_tier_4",
+      "source": "network",
+      "click": "block",
+      "when_state": {
+        "alive": "false"
+      },
+      "repeat": true
+    }
+  ],
+  "transform": {
+    "harvest": "auto",
+    "tool": "#minecraft:pickaxes",
+    "require_core_state": {
+      "alive": "true"
+    }
+  },
+  "timeout": 36000
+}

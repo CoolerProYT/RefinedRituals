@@ -1,0 +1,20 @@
+{
+  "values": [
+    {
+      "id": "occultism:spirit_name",
+      "required": false
+    },
+    {
+      "id": "occultism:max_mining_time",
+      "required": false
+    },
+    {
+      "id": "occultism:rolls_per_operation",
+      "required": false
+    },
+    {
+      "id": "occultism:miner_output_multiplier",
+      "required": false
+    }
+  ]
+}

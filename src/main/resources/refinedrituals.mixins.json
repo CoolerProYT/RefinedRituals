@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "package": "com.coolerpromc.refinedrituals.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "AbstractTaskPatternAccessor",
+    "CraftingCalculatorImplMixin",
+    "CraftingTreeMixin",
+    "ExternalTaskPatternAccessor",
+    "ExternalTaskPatternMixin",
+    "PatternResolverMixin",
+    "PatternSinkFactoryMixin",
+    "ServerLevelMixin",
+    "TaskImplMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

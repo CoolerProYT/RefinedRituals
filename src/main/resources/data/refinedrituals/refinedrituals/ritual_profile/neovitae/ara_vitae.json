@@ -1,0 +1,19 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "neovitae"
+    }
+  ],
+  "core": "neovitae:ara_vitae",
+  "core_input": {
+    "select": "first",
+    "slot": 0,
+    "fluids": "neovitae:essentia_vitae_source"
+  },
+  "collect": {
+    "core": true,
+    "leftovers": false
+  },
+  "timeout": 6000
+}
