@@ -3,15 +3,16 @@ package com.coolerpromc.refinedrituals.ritual;
 import com.coolerpromc.refinedrituals.util.CoreFluidHelper;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.refinedmods.refinedstorage.common.support.resource.FluidResource;
+import com.refinedmods.refinedstorage.common.support.resource.ResourceCodecs;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidType;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
 
 public class FluidFill {
     public static final Codec<FluidFill> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            FluidResource.CODEC.fieldOf("fluid").forGetter(FluidFill::getFluid),
+            ResourceCodecs.FLUID_CODEC.fieldOf("fluid").forGetter(FluidFill::getFluid),
             Codec.LONG.fieldOf("held").forGetter(FluidFill::getHeldAmount),
             Codec.LONG.fieldOf("filled").forGetter(fluidFill -> fluidFill.filledAmount)
     ).apply(instance, FluidFill::new));
@@ -33,7 +34,7 @@ public class FluidFill {
     }
 
     public BlockState getBlock() {
-        return this.fluid.getFluid().defaultFluidState().createLegacyBlock();
+        return this.fluid.fluid().defaultFluidState().createLegacyBlock();
     }
 
     public boolean canPlaceBlock() {

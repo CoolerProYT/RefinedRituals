@@ -26,7 +26,7 @@ If you have Jade, you can see the same thing by looking at the block.
 | Pattern doesn't fit | There aren't enough empty pedestals, or the altar has no recipe for this pattern. |
 | Needs (an item) | Put that item in your network and the craft goes on. |
 | No pickaxe found in network | Your pattern asks for the raw item from goo. [Read more](/mods/just-dire-things#raw-items-instead-of-ore) |
-| The orb has no power | No rod powers the orb, and your network has no energy to spare. [Read more](/mods/powah#power-from-your-network) |
+| Needs power | Nothing powers the altar, and your network has no energy to spare. [Read more](/mods/powah#power-from-your-network) |
 | Low on (an essence) | The forge needs more of that essence. [Read more](/mods/forbidden-arcanus#essences) |
 | Collecting items | The craft was stopped and it's picking up the items. |
 | Can't return the items | Make room in your network, and check that the Autocrafter is still there. |

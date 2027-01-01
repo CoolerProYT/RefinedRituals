@@ -21,7 +21,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 public class RitualAssemblerBlock extends Block implements EntityBlock {
     public static final BooleanProperty WORKING = BooleanProperty.create("working");
@@ -40,12 +40,20 @@ public class RitualAssemblerBlock extends Block implements EntityBlock {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
         if (level instanceof ServerLevel serverLevel && level.getBlockEntity(pos) instanceof RitualAssemblerBlockEntity blockEntity) {
             AssemblerStatus status = blockEntity.getStatus(serverLevel);
-            player.openMenu(new SimpleMenuProvider((containerId, playerInventory, _) -> new RitualAssemblerMenu(containerId, playerInventory, pos, blockEntity, status), this.getName()), byteBuf -> {
+            player.openMenu(new SimpleMenuProvider((containerId, playerInventory, menuPlayer) -> new RitualAssemblerMenu(containerId, playerInventory, pos, blockEntity, status), this.getName()), byteBuf -> {
                 byteBuf.writeBlockPos(pos);
                 AssemblerStatus.STREAM_CODEC.encode(byteBuf, status);
             });
         }
         return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof RitualAssemblerBlockEntity blockEntity) {
+            blockEntity.onBroken();
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     @Override

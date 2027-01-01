@@ -4,7 +4,7 @@ import com.coolerpromc.refinedrituals.config.ServerConfig;
 import com.coolerpromc.refinedrituals.ritual.NetworkAccess;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import owmii.powah.block.energizing.EnergizingOrbBlockEntity;
+import owmii.powah.block.energizing.EnergizingOrbTile;
 
 public class OrbPowerSupply {
     private static final int WAIT_FOR_ROD_TICKS = 40;
@@ -15,7 +15,7 @@ public class OrbPowerSupply {
     private boolean outOfPower = false;
 
     public void tick(ServerLevel level, BlockPos orbPos, NetworkAccess network) {
-        if (!(level.getBlockEntity(orbPos) instanceof EnergizingOrbBlockEntity orb) || !orb.containRecipe()) {
+        if (!(level.getBlockEntity(orbPos) instanceof EnergizingOrbTile orb) || !orb.containRecipe()) {
             this.missingEnergy = NO_RECIPE;
             this.outOfPower = false;
             return;

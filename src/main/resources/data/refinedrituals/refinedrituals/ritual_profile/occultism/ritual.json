@@ -46,18 +46,7 @@
   "collect": {
     "core": false,
     "leftovers": true,
-    "item_entity_radius": 4,
-    "containers": {
-      "blocks": [
-        "occultism:ritual_catcher",
-        "occultism:ritual_catcher_dark"
-      ],
-      "radius": [
-        10,
-        10,
-        10
-      ]
-    }
+    "item_entity_radius": 4
   },
   "timeout": 12000
 }

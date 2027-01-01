@@ -18,9 +18,10 @@ for (const [key, value] of Object.entries(lang)) {
   if (match) names[`refinedrituals:${match[1]}`] = value
 }
 
+const ingredientId = ({ item, tag }) => (tag ? `#${tag}` : item)
 const recipes = jsonFiles(join(data, 'recipe')).map((file) => {
   const json = readJson(join(data, 'recipe', file))
-  return { id: basename(file, '.json'), pattern: json.pattern, key: json.key, result: { id: json.result.id, count: json.result.count ?? 1 } }
+  return { id: basename(file, '.json'), pattern: json.pattern, key: Object.fromEntries(Object.entries(json.key).map(([symbol, ingredient]) => [symbol, ingredientId(ingredient)])), result: { id: json.result.id, count: json.result.count ?? 1 } }
 })
 
 const profiles = join(data, 'refinedrituals/ritual_profile')

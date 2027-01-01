@@ -15,13 +15,12 @@ import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.state.BlockState;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Optional;
-import java.util.function.Consumer;
 
 public class RitualLinkerItem extends Item {
     public RitualLinkerItem(Properties properties) {
@@ -62,12 +61,12 @@ public class RitualLinkerItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
         BlockPos corePos = stack.get(ModDataComponents.LINKED_POS.get());
         if (corePos == null) {
-            tooltipComponents.accept(Component.translatable("item.refinedrituals.ritual_linker.empty").withStyle(ChatFormatting.GRAY));
+            tooltipComponents.add(Component.translatable("item.refinedrituals.ritual_linker.empty").withStyle(ChatFormatting.GRAY));
         } else {
-            tooltipComponents.accept(Component.translatable("item.refinedrituals.ritual_linker.selected", corePos.getX(), corePos.getY(), corePos.getZ()).withStyle(ChatFormatting.AQUA));
+            tooltipComponents.add(Component.translatable("item.refinedrituals.ritual_linker.selected", corePos.getX(), corePos.getY(), corePos.getZ()).withStyle(ChatFormatting.AQUA));
         }
     }
 
@@ -101,7 +100,7 @@ public class RitualLinkerItem extends Item {
 
     private static void sendMessage(@Nullable Player player, Component message) {
         if (player != null) {
-            player.sendOverlayMessage(message);
+            player.displayClientMessage(message, true);
         }
     }
 }

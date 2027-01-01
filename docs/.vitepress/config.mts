@@ -11,11 +11,16 @@ const mods = [
   { text: 'Powah', link: '/mods/powah' },
   { text: 'Forbidden & Arcanus', link: '/mods/forbidden-arcanus' },
   { text: 'Roots Classic', link: '/mods/roots-classic' },
+  { text: 'Ars Nouveau', link: '/mods/ars-nouveau' },
+  { text: 'Draconic Evolution', link: '/mods/draconic-evolution' },
+  { text: 'Actually Additions', link: '/mods/actually-additions' },
+  { text: 'Malum', link: '/mods/malum' },
+  { text: 'Nature\'s Aura', link: '/mods/natures-aura' },
 ]
 
 export default defineConfig({
   title: 'Refined Rituals',
-  description: 'A Refined Storage addon that autocrafts altar and ritual recipes from other mods. For Minecraft 26.1.2 on NeoForge.',
+  description: 'A Refined Storage addon that autocrafts altar and ritual recipes from other mods. For Minecraft 1.21.1 on NeoForge.',
   lang: 'en-US',
   base,
   cleanUrls: true,

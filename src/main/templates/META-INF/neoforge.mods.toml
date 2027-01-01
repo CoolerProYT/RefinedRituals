@@ -20,8 +20,12 @@ config="${mod_id}.neovitae.mixins.json"
 requiredMods=["neovitae"]
 
 [[mixins]]
-config="${mod_id}.neovitae_jei.mixins.json"
-requiredMods=["neovitae", "refinedstorage_jei_integration"]
+config="${mod_id}.jei.mixins.json"
+requiredMods=["refinedstorage_jei_integration"]
+
+[[mixins]]
+config="${mod_id}.emi.mixins.json"
+requiredMods=["refinedstorage_emi_integration"]
 
 [[dependencies.${mod_id}]]
     modId="neoforge"

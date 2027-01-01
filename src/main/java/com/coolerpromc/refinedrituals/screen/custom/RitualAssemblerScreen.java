@@ -8,24 +8,23 @@ import com.refinedmods.refinedstorage.common.api.support.resource.ResourceRender
 import com.refinedmods.refinedstorage.common.support.ResourceSlotRendering;
 import com.refinedmods.refinedstorage.common.support.resource.ItemResource;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class RitualAssemblerScreen extends AbstractContainerScreen<RitualAssemblerMenu> {
-    public static final Identifier TEXTURE = RefinedRituals.id("textures/gui/ritual_assembler.png");
+    public static final ResourceLocation TEXTURE = RefinedRituals.id("textures/gui/ritual_assembler.png");
     private static final int TEXT_COLOR = 0xFF404040;
     private static final int GRAY_TEXT_COLOR = 0xFF707070;
     private static final int SLOT_SIZE = 18;
@@ -49,7 +48,9 @@ public class RitualAssemblerScreen extends AbstractContainerScreen<RitualAssembl
     private int arrowTicks = 0;
 
     public RitualAssemblerScreen(RitualAssemblerMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title, 176, 144);
+        super(menu, playerInventory, title);
+        this.imageWidth = 176;
+        this.imageHeight = 144;
     }
 
     @Override
@@ -77,20 +78,25 @@ public class RitualAssemblerScreen extends AbstractContainerScreen<RitualAssembl
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractBackground(graphics, mouseX, mouseY, partialTick);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight, 256, 256);
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+        renderTooltip(graphics, mouseX, mouseY);
+    }
+
+    @Override
+    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+        graphics.blit(TEXTURE, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight, 256, 256);
 
         if (this.menu.getStatus().state() == AssemblerStatus.State.WORKING) {
             int progress = Math.min(this.arrowTicks % (ARROW_WIDTH + 6), ARROW_WIDTH);
-            graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, this.leftPos + ARROW_X, this.topPos + ARROW_Y, ARROW_U, ARROW_V, progress, ARROW_HEIGHT, 256, 256);
+            graphics.blit(TEXTURE, this.leftPos + ARROW_X, this.topPos + ARROW_Y, ARROW_U, ARROW_V, progress, ARROW_HEIGHT, 256, 256);
         }
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         AssemblerStatus status = this.menu.getStatus();
-        graphics.text(this.font, this.title, this.titleLabelX, this.titleLabelY, TEXT_COLOR, false);
+        graphics.drawString(this.font, this.title, this.titleLabelX, this.titleLabelY, TEXT_COLOR, false);
 
         renderCore(graphics, status);
         renderState(graphics, status);
@@ -99,7 +105,7 @@ public class RitualAssemblerScreen extends AbstractContainerScreen<RitualAssembl
     }
 
     @Override
-    protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void renderTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
         AssemblerStatus status = this.menu.getStatus();
         ResourceAmount hoveredResource = getHoveredResource(status.inputs(), INPUT_X, INPUT_COLUMN_COUNT, INPUT_SLOT_COUNT, mouseX, mouseY);
         if (hoveredResource == null) {
@@ -110,7 +116,7 @@ public class RitualAssemblerScreen extends AbstractContainerScreen<RitualAssembl
             renderResourceTooltip(graphics, hoveredResource, mouseX, mouseY);
         } else if (isHovering(8, 64, 160, 11, mouseX, mouseY)) {
             switch (status.state()) {
-                case WORKING -> graphics.setTooltipForNextFrame(this.font, Component.translatable("gui.refinedrituals.timeout", AssemblerStatus.formatTicks(status.timeout())), mouseX, mouseY);
+                case WORKING -> graphics.renderTooltip(this.font, Component.translatable("gui.refinedrituals.timeout", AssemblerStatus.formatTicks(status.timeout())), mouseX, mouseY);
                 case NEEDS_ITEM -> renderWrappedTooltip(graphics, Component.translatable("gui.refinedrituals.needs_item", status.getStateText()), mouseX, mouseY);
                 case NEEDS_PICKAXE -> renderWrappedTooltip(graphics, Component.translatable("gui.refinedrituals.needs_pickaxe"), mouseX, mouseY);
                 case NEEDS_ESSENCE -> renderWrappedTooltip(graphics, Component.translatable("gui.refinedrituals.needs_essence", status.getStateText()), mouseX, mouseY);
@@ -124,33 +130,33 @@ public class RitualAssemblerScreen extends AbstractContainerScreen<RitualAssembl
         }
     }
 
-    private void renderCore(GuiGraphicsExtractor graphics, AssemblerStatus status) {
+    private void renderCore(GuiGraphics graphics, AssemblerStatus status) {
         if (status.corePos().isPresent()) {
             BlockPos corePos = status.corePos().get();
             String coordinates = corePos.getX() + ", " + corePos.getY() + ", " + corePos.getZ();
             String key = status.linked() ? "gui.refinedrituals.core_line.linked" : "gui.refinedrituals.core_line.detected";
 
-            graphics.item(status.coreStack(), 9, 20);
-            graphics.text(this.font, trimText(status.coreName(), 136), 31, 20, TEXT_COLOR, false);
-            graphics.text(this.font, trimText(Component.translatable(key, coordinates), 136), 31, 30, GRAY_TEXT_COLOR, false);
+            graphics.renderItem(status.coreStack(), 9, 20);
+            graphics.drawString(this.font, trimText(status.coreName(), 136), 31, 20, TEXT_COLOR, false);
+            graphics.drawString(this.font, trimText(Component.translatable(key, coordinates), 136), 31, 30, GRAY_TEXT_COLOR, false);
         } else {
-            graphics.text(this.font, Component.translatable("gui.refinedrituals.no_core"), 31, 20, TEXT_COLOR, false);
-            graphics.text(this.font, trimText(Component.translatable("gui.refinedrituals.no_core.hint"), 136), 31, 30, GRAY_TEXT_COLOR, false);
+            graphics.drawString(this.font, Component.translatable("gui.refinedrituals.no_core"), 31, 20, TEXT_COLOR, false);
+            graphics.drawString(this.font, trimText(Component.translatable("gui.refinedrituals.no_core.hint"), 136), 31, 30, GRAY_TEXT_COLOR, false);
         }
     }
 
-    private void renderState(GuiGraphicsExtractor graphics, AssemblerStatus status) {
+    private void renderState(GuiGraphics graphics, AssemblerStatus status) {
         graphics.fill(9, 67, 14, 72, 0xFF373737);
         graphics.fill(10, 68, 13, 71, getStateColor(status.state()));
-        graphics.text(this.font, trimText(status.getStateText(), 150), 18, 66, TEXT_COLOR, false);
+        graphics.drawString(this.font, trimText(status.getStateText(), 150), 18, 66, TEXT_COLOR, false);
 
         if (status.state() == AssemblerStatus.State.WORKING) {
             String time = AssemblerStatus.formatTicks(status.elapsedTicks());
-            graphics.text(this.font, time, 167 - this.font.width(time), 66, GRAY_TEXT_COLOR, false);
+            graphics.drawString(this.font, time, 167 - this.font.width(time), 66, GRAY_TEXT_COLOR, false);
         }
     }
 
-    private void renderResources(GuiGraphicsExtractor graphics, List<ResourceAmount> resources, int startX, int columnCount, int slotCount) {
+    private void renderResources(GuiGraphics graphics, List<ResourceAmount> resources, int startX, int columnCount, int slotCount) {
         for (int i = 0; i < Math.min(resources.size(), slotCount); i++) {
             ResourceAmount resource = resources.get(i);
             ResourceRendering rendering = getRendering(resource);
@@ -163,24 +169,24 @@ public class RitualAssemblerScreen extends AbstractContainerScreen<RitualAssembl
         }
     }
 
-    private void renderResourceTooltip(GuiGraphicsExtractor graphics, ResourceAmount resource, int mouseX, int mouseY) {
+    private void renderResourceTooltip(GuiGraphics graphics, ResourceAmount resource, int mouseX, int mouseY) {
         if (resource.resource() instanceof ItemResource item) {
-            graphics.setTooltipForNextFrame(this.font, item.toItemStack(), mouseX, mouseY);
+            graphics.renderTooltip(this.font, item.toItemStack(), mouseX, mouseY);
             return;
         }
 
         ResourceRendering rendering = getRendering(resource);
         List<Component> lines = new ArrayList<>(rendering.getTooltip(resource.resource()));
         lines.add(Component.literal(rendering.formatAmount(resource.amount())).withStyle(ChatFormatting.GRAY));
-        graphics.setComponentTooltipForNextFrame(this.font, lines, mouseX, mouseY);
+        graphics.renderComponentTooltip(this.font, lines, mouseX, mouseY);
     }
 
     private static ResourceRendering getRendering(ResourceAmount resource) {
         return RefinedStorageClientApi.INSTANCE.getResourceRendering(resource.resource().getClass());
     }
 
-    private void renderWrappedTooltip(GuiGraphicsExtractor graphics, Component text, int mouseX, int mouseY) {
-        graphics.setTooltipForNextFrame(this.font, this.font.split(text, 170), mouseX, mouseY);
+    private void renderWrappedTooltip(GuiGraphics graphics, Component text, int mouseX, int mouseY) {
+        graphics.renderTooltip(this.font, this.font.split(text, 170), mouseX, mouseY);
     }
 
     private @Nullable ResourceAmount getHoveredResource(List<ResourceAmount> resources, int startX, int columnCount, int slotCount, int mouseX, int mouseY) {

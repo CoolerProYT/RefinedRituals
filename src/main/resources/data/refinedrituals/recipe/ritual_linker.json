@@ -2,8 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "tools",
   "key": {
-    "a": "#c:ingots/quartz_enriched_iron",
-    "p": "refinedstorage:basic_processor"
+    "a": {
+      "item": "refinedstorage:quartz_enriched_iron"
+    },
+    "p": {
+      "item": "refinedstorage:basic_processor"
+    }
   },
   "pattern": [
     "  p",

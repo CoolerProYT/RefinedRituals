@@ -1,5 +1,6 @@
 {
   "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
   "textures": {
     "all": "refinedrituals:block/ritual_assembler",
     "particle": "#all",
@@ -56,7 +57,11 @@
         16.01
       ],
       "shade": false,
-      "light_emission": 15,
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
       "faces": {
         "north": {
           "texture": "#lights",

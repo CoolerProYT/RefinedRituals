@@ -14,7 +14,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 public class RitualAssemblerMenu extends AbstractContainerMenu {
     public static final int CANCEL_BUTTON_ID = 0;
@@ -46,7 +46,7 @@ public class RitualAssemblerMenu extends AbstractContainerMenu {
             this.syncTicks++;
             if (this.syncTicks >= SYNC_INTERVAL) {
                 this.syncTicks = 0;
-                this.status = this.blockEntity.getStatus(serverPlayer.level());
+                this.status = this.blockEntity.getStatus(serverPlayer.serverLevel());
                 PacketDistributor.sendToPlayer(serverPlayer, new AssemblerStatusSyncS2CPacket(this.containerId, this.status));
             }
         }

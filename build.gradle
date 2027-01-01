@@ -17,7 +17,7 @@ base {
     archivesName = "${mod_id}-${minecraft_version}"
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 java.withSourcesJar()
 
 repositories {
@@ -74,41 +74,60 @@ dependencies {
     implementation "com.refinedmods.refinedstorage:refinedstorage-neoforge:${refinedstorage_version}"
 
     compileOnly "org.apiguardian:apiguardian-api:1.1.2"
-    compileOnly "maven.modrinth:refined-storage-jei-integration:VXzEqMdt" // 2.1.0
-    localRuntime "maven.modrinth:refined-storage-jei-integration:VXzEqMdt"
-    compileOnly "maven.modrinth:refined-types:SHgltSnX" // 1.0.4
-    localRuntime "maven.modrinth:refined-types:SHgltSnX"
-    localRuntime "maven.modrinth:cable-tiers:aK01LpVq" // 1.0.7
-    localRuntime "maven.modrinth:extrastorage:2sqUgngy" // 6.1.2
-    localRuntime "maven.modrinth:edivadlib:srSF6gqV" // 4.0.1
+    compileOnly "maven.modrinth:refined-storage-jei-integration:XFCWSwEt" // 1.1.0
+    localRuntime "maven.modrinth:refined-storage-jei-integration:XFCWSwEt"
+    compileOnly "maven.modrinth:refined-storage-emi-integration:wcFAvVwu" // 1.1.0
+    compileOnly "maven.modrinth:emi:5sIPA1To" // 1.1.24
+    compileOnly "maven.modrinth:refined-types:9afxScxr" // 0.3.2
+    localRuntime "maven.modrinth:refined-types:9afxScxr"
+    localRuntime "maven.modrinth:cable-tiers:32d7QObI" // 0.7.4
+    localRuntime "maven.modrinth:extrastorage:FP54UcE9" // 5.1.1
+    localRuntime "maven.modrinth:edivadlib:exl6hgWJ" // 3.0.0
 
-    compileOnly "curse.maven:jade-324717:${jade_file_id}"
-    localRuntime "curse.maven:jade-324717:${jade_file_id}"
+    localRuntime "org.appliedenergistics:guideme:21.1.22"
 
-    localRuntime "curse.maven:mystical-agriculture-246640:10120402" // 9.0.12
-    localRuntime "curse.maven:cucumber-272335:9459215" // 9.0.8
-    localRuntime "curse.maven:occultism-361026:10606860" // 1.268.2
-    localRuntime "curse.maven:curios-309927:10293228" // 15.0.1
-    localRuntime "curse.maven:geckolib-388172:9770647" // 5.5.3
-    localRuntime "curse.maven:modonomicon-538392:10570493" // 2.27.1
-    localRuntime "curse.maven:just-dire-things-1002348:8251776" // 1.6.11
-    compileOnly "maven.modrinth:neovitae:YYLapFeB" // 1.1.60
-    localRuntime "maven.modrinth:neovitae:YYLapFeB"
-    localRuntime "curse.maven:extended-crafting-268387:9042099" // 8.0.3
-    compileOnly "curse.maven:powah-633483:8025339" // 7.0.4-alpha
-    localRuntime "curse.maven:powah-633483:8025339"
-    localRuntime "org.appliedenergistics:guideme:26.1.17-beta"
-    localRuntime "curse.maven:cloth-config-348521:10271460" // 26.1.170
-    compileOnly "curse.maven:forbidden-arcanus-309858:9774018" // 2.8.0
-    localRuntime "curse.maven:forbidden-arcanus-309858:9774018"
-    compileOnly "curse.maven:valhelsia-core-416935:9673997" // 1.1.7
-    localRuntime "curse.maven:valhelsia-core-416935:9673997"
-    compileOnly "curse.maven:roots-classic-295780:8757288" // 1.6.7
-    localRuntime "curse.maven:roots-classic-295780:8757288"
-    localRuntime "curse.maven:jei-238222:9751901" // 29.54.0.123
-    localRuntime "curse.maven:mezzconfig-1689768:10459384" // 0.7.6
+    compileOnly "maven.modrinth:jade:eYz2YBGT" // 15.10.6
+    localRuntime "maven.modrinth:jade:eYz2YBGT"
 
-    localRuntime("com.coolerpromc.mctest:mctest-neoforge-26.1.2:26.1.2.2") { transitive = false }
+    localRuntime "maven.modrinth:mystical-agriculture:5ujEK1jL" // 8.0.30
+    localRuntime "maven.modrinth:cucumber:8421rqFF" // 8.0.16
+    localRuntime "maven.modrinth:occultism:fIdAPPpW" // 1.228.0
+    localRuntime "maven.modrinth:smartbrainlib:O5EpeqI3" // 1.16.11
+    localRuntime "maven.modrinth:curios:8lywiRts" // 9.6.1
+    compileOnly "maven.modrinth:geckolib:k7D9pAsm" // 4.9.6
+    localRuntime "maven.modrinth:geckolib:k7D9pAsm"
+    localRuntime "maven.modrinth:modonomicon:joDGkXo9" // 1.124.1
+    localRuntime "curse.maven:just-dire-things-1002348:7463040" // 1.5.7
+    compileOnly "maven.modrinth:neovitae:IqHISnPI" // 1.1.64
+    localRuntime "maven.modrinth:neovitae:IqHISnPI"
+    localRuntime "maven.modrinth:extended-crafting:Oxp773uX" // 7.0.9
+    compileOnly "maven.modrinth:powah:1prWLuga" // 6.2.10
+    localRuntime "maven.modrinth:powah:1prWLuga"
+    localRuntime "maven.modrinth:cloth-config:hKRoaPL6" // 15.0.166
+    compileOnly "maven.modrinth:forbidden-arcanus:fNjxgZPH" // 2.6.1
+    localRuntime "maven.modrinth:forbidden-arcanus:fNjxgZPH"
+    compileOnly "maven.modrinth:valhelsia-core:cttRekq9" // 1.1.4
+    localRuntime "maven.modrinth:valhelsia-core:cttRekq9"
+    compileOnly "curse.maven:roots-classic-295780:8860609" // 1.5.10
+    localRuntime "curse.maven:roots-classic-295780:8860609"
+    compileOnly "maven.modrinth:ars-nouveau:QdnXYimH" // 5.14.0
+    localRuntime "maven.modrinth:ars-nouveau:QdnXYimH"
+    compileOnly "maven.modrinth:draconic-evolution:84xwXpNh" // 3.1.4.633
+    localRuntime "maven.modrinth:draconic-evolution:84xwXpNh"
+    compileOnly "maven.modrinth:brandons-core:56nwe5IX" // 3.2.1.309
+    localRuntime "maven.modrinth:brandons-core:56nwe5IX"
+    compileOnly "maven.modrinth:codechicken-lib:up4DHm2y" // 4.6.1.537
+    localRuntime "maven.modrinth:codechicken-lib:up4DHm2y"
+    compileOnly "maven.modrinth:actually-additions:iNeJmgFj" // 1.3.26
+    localRuntime "maven.modrinth:actually-additions:iNeJmgFj"
+    localRuntime "maven.modrinth:patchouli:BIogJv2D" // 93
+    localRuntime "maven.modrinth:malum:BIbVs1fo" // 1.8.2
+    localRuntime "maven.modrinth:lodestonelib:CohX6yP1" // 1.8.2
+    localRuntime "maven.modrinth:natures-aura:kJ1hHmK0" // 41.10
+    localRuntime "maven.modrinth:jei:Eynzc0hl" // 19.76.1.484
+    localRuntime "maven.modrinth:mezzconfig:SRjy4ICI" // 0.7.6
+
+    localRuntime("com.coolerpromc.mctest:mctest-neoforge-1.21.1:1.21.1.1") { transitive = false }
 }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {

@@ -8,11 +8,13 @@ Their faster Autocrafters work with the Ritual Assembler, the same way as the no
 
 ## Refined Types
 
-If you store FE in your network, the assembler can use it to power Powah's Energizing Orb. See [Powah](/mods/powah#power-from-your-network).
+If you store FE in your network, the assembler can use it to power Powah's [Energizing Orb](/mods/powah#power-from-your-network), Draconic Evolution's [injectors](/mods/draconic-evolution#power) and the [Display Stands](/mods/actually-additions) of an Empowerer.
 
-## Refined Storage JEI Integration
+If you store Source, the assembler uses it for the altars of [Ars Nouveau](/mods/ars-nouveau#source-from-your-network).
 
-The + button makes your patterns. For the Ara Vitae it also adds the right amount of Essentia Vitae.
+## Refined Storage JEI and EMI Integration
+
+The + button makes your patterns. For the Ara Vitae it also adds the right amount of Essentia Vitae. For the Imbuement Chamber it leaves out the items on the pedestals.
 
 ## Jade
 

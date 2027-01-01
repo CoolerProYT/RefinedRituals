@@ -1,0 +1,39 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "ars_nouveau"
+    }
+  ],
+  "core": "ars_nouveau:enchanting_apparatus",
+  "groups": [
+    {
+      "blocks": [
+        "ars_nouveau:arcane_pedestal",
+        "ars_nouveau:arcane_platform"
+      ],
+      "radius": [
+        3,
+        3,
+        3
+      ],
+      "fill": "one_each"
+    }
+  ],
+  "core_input": {
+    "select": "recipe",
+    "recipe": {
+      "type": "ars_nouveau:enchanting_apparatus",
+      "field": "reagent",
+      "result_field": "result"
+    },
+    "fallback": "first",
+    "slot": 0,
+    "simulate": false
+  },
+  "collect": {
+    "core": true,
+    "leftovers": true
+  },
+  "timeout": 600
+}

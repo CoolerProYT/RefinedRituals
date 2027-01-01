@@ -7,7 +7,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
-@EventBusSubscriber(modid = RefinedRituals.MODID)
+@EventBusSubscriber(modid = RefinedRituals.MODID, bus = EventBusSubscriber.Bus.MOD)
 public class ModPayloadEvents {
     @SubscribeEvent
     public static void onRegisterPayloadHandlers(RegisterPayloadHandlersEvent event) {

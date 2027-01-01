@@ -5,16 +5,16 @@ import com.coolerpromc.refinedrituals.block.entity.custom.RitualAssemblerBlockEn
 import com.coolerpromc.refinedrituals.core.AssemblerStatus;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.StreamServerDataProvider;
 
 public enum RitualAssemblerJadeDataProvider implements StreamServerDataProvider<BlockAccessor, AssemblerStatus> {
     INSTANCE;
 
-    static final Identifier UID = RefinedRituals.id("ritual_assembler");
+    static final ResourceLocation UID = RefinedRituals.id("ritual_assembler");
 
     @Override
     public @Nullable AssemblerStatus streamData(BlockAccessor accessor) {
@@ -30,7 +30,7 @@ public enum RitualAssemblerJadeDataProvider implements StreamServerDataProvider<
     }
 
     @Override
-    public Identifier getUid() {
+    public ResourceLocation getUid() {
         return UID;
     }
 }

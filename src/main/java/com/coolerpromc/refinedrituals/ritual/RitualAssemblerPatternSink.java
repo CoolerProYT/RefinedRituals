@@ -8,18 +8,18 @@ import com.refinedmods.refinedstorage.common.api.autocrafting.PlatformPatternPro
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
 
 public record RitualAssemblerPatternSink(PlatformPatternProviderExternalPatternSink original, ServerLevel level, BlockPos pos, Direction autocrafterSide) implements PlatformPatternProviderExternalPatternSink {
     @Override
-    public ExternalPatternSink.Result insertAll(Collection<ResourceAmount> resources, Action action) {
+    public ExternalPatternSink.Result accept(Collection<ResourceAmount> resources, Action action) {
         RitualAssemblerBlockEntity assembler = getAssembler();
         if (assembler == null) {
-            return this.original.insertAll(resources, action);
+            return this.original.accept(resources, action);
         }
-        return action == Action.SIMULATE ? assembler.prepareJob(this.level, resources) : assembler.startPreparedJob(resources, this.autocrafterSide);
+        return action == Action.SIMULATE ? assembler.prepareJob(this.level, resources, this.autocrafterSide) : assembler.startPreparedJob(resources, this.autocrafterSide);
     }
 
     @Override

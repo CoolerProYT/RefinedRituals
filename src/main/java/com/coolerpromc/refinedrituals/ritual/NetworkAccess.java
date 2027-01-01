@@ -11,4 +11,8 @@ public interface NetworkAccess {
 
     // In FE
     long extractEnergy(long amount);
+
+    long extractSource(long amount, boolean simulate);
+
+    void insertSource(long amount);
 }

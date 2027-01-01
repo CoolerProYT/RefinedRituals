@@ -7,11 +7,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
-import org.jspecify.annotations.Nullable;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -26,23 +24,23 @@ public class ItemHelper {
 
     public static final Codec<List<ItemStack>> STACKS_CODEC = STACK_CODEC.listOf();
 
-    public static @Nullable ResourceHandler<ItemResource> getHandler(ServerLevel level, BlockPos pos) {
+    public static @Nullable IItemHandler getHandler(ServerLevel level, BlockPos pos) {
         if (!level.isLoaded(pos)) {
             return null;
         }
 
-        ResourceHandler<ItemResource> handler = level.getCapability(Capabilities.Item.BLOCK, pos, null);
+        IItemHandler handler = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null);
         if (handler != null) {
             return handler;
         }
 
-        handler = level.getCapability(Capabilities.Item.BLOCK, pos, Direction.UP);
+        handler = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, Direction.UP);
         if (handler != null) {
             return handler;
         }
 
         for (Direction direction : Direction.values()) {
-            handler = level.getCapability(Capabilities.Item.BLOCK, pos, direction);
+            handler = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, direction);
             if (handler != null) {
                 return handler;
             }
@@ -50,45 +48,42 @@ public class ItemHelper {
         return null;
     }
 
-    public static int insert(ResourceHandler<ItemResource> handler, int slot, ItemStack stack, TransactionContext transaction) {
+    public static int insert(IItemHandler handler, int slot, ItemStack stack, boolean simulate) {
         if (stack.isEmpty()) {
             return 0;
         }
 
-        ItemResource resource = ItemResource.of(stack);
-        if (slot >= 0 && slot < handler.size()) {
-            return handler.insert(slot, resource, stack.getCount(), transaction);
-        }
-        return handler.insert(resource, stack.getCount(), transaction);
+        ItemStack remainder = slot >= 0 && slot < handler.getSlots() ? handler.insertItem(slot, stack.copy(), simulate) : ItemHandlerHelper.insertItem(handler, stack.copy(), simulate);
+        return stack.getCount() - remainder.getCount();
     }
 
-    public static List<ItemStack> extract(ResourceHandler<ItemResource> handler, Predicate<ItemStack> filter, int maxAmount) {
+    public static List<ItemStack> extract(IItemHandler handler, Predicate<ItemStack> filter, int maxAmount) {
         List<ItemStack> extractedStacks = new ArrayList<>();
         int remaining = maxAmount;
-        try (Transaction transaction = Transaction.openRoot()) {
-            for (int slot = 0; slot < handler.size() && remaining > 0; slot++) {
-                ItemResource resource = handler.getResource(slot);
-                int amount = handler.getAmountAsInt(slot);
-                if (resource.isEmpty() || amount <= 0 || !filter.test(resource.toStack(1))) continue;
+        for (int slot = 0; slot < handler.getSlots() && remaining > 0; slot++) {
+            ItemStack stack = handler.getStackInSlot(slot);
+            if (stack.isEmpty() || !filter.test(stack.copyWithCount(1))) continue;
 
-                int extracted = handler.extract(slot, resource, Math.min(amount, remaining), transaction);
-                if (extracted > 0) {
-                    extractedStacks.add(resource.toStack(extracted));
-                    remaining -= extracted;
-                }
+            int slotAmount = Math.min(stack.getCount(), remaining);
+            while (slotAmount > 0) {
+                ItemStack extractedStack = handler.extractItem(slot, slotAmount, false);
+                if (extractedStack.isEmpty()) break;
+
+                slotAmount -= extractedStack.getCount();
+                remaining -= extractedStack.getCount();
+                extractedStacks.add(extractedStack);
             }
-            transaction.commit();
         }
         return extractedStacks;
     }
 
-    public static List<ItemStack> extractAll(ResourceHandler<ItemResource> handler) {
+    public static List<ItemStack> extractAll(IItemHandler handler) {
         return extract(handler, stack -> true, Integer.MAX_VALUE);
     }
 
-    public static boolean isEmpty(ResourceHandler<ItemResource> handler) {
-        for (int slot = 0; slot < handler.size(); slot++) {
-            if (!handler.getResource(slot).isEmpty() && handler.getAmountAsInt(slot) > 0) {
+    public static boolean isEmpty(IItemHandler handler) {
+        for (int slot = 0; slot < handler.getSlots(); slot++) {
+            if (!handler.getStackInSlot(slot).isEmpty()) {
                 return false;
             }
         }

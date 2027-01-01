@@ -26,6 +26,11 @@ These are the ids of the supported mods:
 | Powah | `powah` |
 | Forbidden & Arcanus | `forbidden_arcanus` |
 | Roots Classic | `rootsclassic` |
+| Ars Nouveau | `ars_nouveau` |
+| Draconic Evolution | `draconicevolution` |
+| Actually Additions | `actuallyadditions` |
+| Malum | `malum` |
+| Nature's Aura | `naturesaura` |
 
 ## Crafts give up too early
 

@@ -1,13 +1,18 @@
 package com.coolerpromc.refinedrituals.ritual;
 
 import com.coolerpromc.refinedrituals.RefinedRituals;
+import com.coolerpromc.refinedrituals.compat.actuallyadditions.EmpowererCompat;
+import com.coolerpromc.refinedrituals.compat.arsnouveau.ArsNouveauCompat;
+import com.coolerpromc.refinedrituals.compat.draconicevolution.FusionCraftingCompat;
 import com.coolerpromc.refinedrituals.compat.forbiddenarcanus.ForgeEssenceSupply;
+import com.coolerpromc.refinedrituals.compat.forbiddenarcanus.HephaestusForgeCompat;
 import com.coolerpromc.refinedrituals.compat.powah.OrbPowerSupply;
 import com.coolerpromc.refinedrituals.compat.rootsclassic.RootsClassicCompat;
 import com.coolerpromc.refinedrituals.config.ServerConfig;
 import com.coolerpromc.refinedrituals.util.FakePlayerHelper;
 import com.coolerpromc.refinedrituals.util.HeldFluidHelper;
 import com.coolerpromc.refinedrituals.util.ItemHelper;
+import com.coolerpromc.refinedrituals.util.NbtHelper;
 import com.coolerpromc.refinedrituals.util.PatternComponentHelper;
 import com.coolerpromc.refinedrituals.util.ResourceHelper;
 import com.mojang.serialization.Codec;
@@ -16,9 +21,10 @@ import com.refinedmods.refinedstorage.common.support.resource.FluidResource;
 import com.refinedmods.refinedstorage.common.support.resource.ItemResource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.LivingEntity;
@@ -31,22 +37,23 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.fluids.FluidType;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
-import org.jspecify.annotations.Nullable;
+import net.neoforged.neoforge.items.IItemHandler;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 public class RitualJob {
     private static final Codec<List<BlockPos>> POSITIONS_CODEC = BlockPos.CODEC.listOf();
@@ -54,7 +61,6 @@ public class RitualJob {
     private static final Codec<List<BlockState>> STATES_CODEC = BlockState.CODEC.listOf();
     private static final BlockPos DEFAULT_RADIUS = new BlockPos(3, 1, 3);
     private static final int NETWORK_RETRY_TICKS = 20;
-    private static final int RECOVERY_TICKS = 60;
     private static final int HOLD_FLUID_TICKS = 100;
     private static final int MAX_ACTIVATIONS = 31;
     private static final int MAX_DISPLAY_ITEMS = 3;
@@ -63,8 +69,11 @@ public class RitualJob {
     private static final boolean ROOTS_CLASSIC_LOADED = ModList.get().isLoaded("rootsclassic");
     private static final boolean POWAH_LOADED = ModList.get().isLoaded("powah");
     private static final boolean FORBIDDEN_ARCANUS_LOADED = ModList.get().isLoaded("forbidden_arcanus");
+    private static final boolean ARS_NOUVEAU_LOADED = ModList.get().isLoaded("ars_nouveau");
+    private static final boolean DRACONIC_EVOLUTION_LOADED = ModList.get().isLoaded("draconicevolution");
+    private static final boolean ACTUALLY_ADDITIONS_LOADED = ModList.get().isLoaded("actuallyadditions");
 
-    private final Identifier profileId;
+    private final ResourceLocation profileId;
     private final BlockPos corePos;
     private final ItemStack mainOutput;
     private final List<ItemStack> outputs = new ArrayList<>();
@@ -85,6 +94,7 @@ public class RitualJob {
     private boolean stalled = false;
     private boolean braziersSynced = false;
 
+    private final NetworkPowerSupply powerSupply = new NetworkPowerSupply();
     private final @Nullable OrbPowerSupply orbPowerSupply = POWAH_LOADED ? new OrbPowerSupply() : null;
     private @Nullable ForgeEssenceSupply essenceSupply = FORBIDDEN_ARCANUS_LOADED ? new ForgeEssenceSupply(0) : null;
     private @Nullable ItemFilter neededItem;
@@ -100,13 +110,13 @@ public class RitualJob {
     private boolean finished = false;
     private boolean aborted = false;
 
-    private RitualJob(Identifier profileId, BlockPos corePos, ItemStack mainOutput) {
+    private RitualJob(ResourceLocation profileId, BlockPos corePos, ItemStack mainOutput) {
         this.profileId = profileId;
         this.corePos = corePos;
         this.mainOutput = mainOutput;
     }
 
-    public static @Nullable RitualJob start(ServerLevel level, BlockPos corePos, RitualProfiles.Match match, List<ResourceAmount> patternOutputs, Collection<ResourceAmount> patternInputs) {
+    public static @Nullable RitualJob start(ServerLevel level, BlockPos corePos, RitualProfiles.Match match, List<ResourceAmount> patternOutputs, Collection<ResourceAmount> patternInputs, NetworkAccess network) {
         RitualProfile profile = match.profile();
         if (!profile.core().matches(level.getBlockState(corePos))) {
             return null;
@@ -128,7 +138,7 @@ public class RitualJob {
         ItemHelper.addStacks(job.inputs, remainingInputs);
         job.takeActivationItems(profile, remainingInputs);
 
-        boolean started = transformsWorld ? job.startWorldTransform(remainingInputs) : job.startAltar(level, profile, remainingInputs);
+        boolean started = transformsWorld ? job.startWorldTransform(remainingInputs) : job.startAltar(level, profile, remainingInputs, network);
         if (!started) {
             return null;
         }
@@ -142,7 +152,7 @@ public class RitualJob {
         List<ItemStack> outputs = new ArrayList<>();
         for (ResourceAmount output : patternOutputs) {
             if (output.resource() instanceof FluidResource fluid) {
-                fluidOutputs.add(new FluidAmount(ResourceHelper.toFluid(fluid), output.amount()));
+                fluidOutputs.add(new FluidAmount(fluid, output.amount()));
                 continue;
             }
             if (!(output.resource() instanceof ItemResource item)) {
@@ -157,7 +167,7 @@ public class RitualJob {
         List<ItemStack> inputs = new ArrayList<>();
         for (ResourceAmount input : patternInputs) {
             if (input.resource() instanceof FluidResource fluid && profile.coreInput().acceptsFluid(fluid.fluid())) {
-                fluids.add(new FluidFill(ResourceHelper.toFluid(fluid), input.amount(), 0));
+                fluids.add(new FluidFill(fluid, input.amount(), 0));
                 continue;
             }
             if (!(input.resource() instanceof ItemResource item)) {
@@ -217,7 +227,7 @@ public class RitualJob {
         return !this.blocksToPlace.isEmpty() || this.fluids.stream().anyMatch(FluidFill::canPlaceBlock);
     }
 
-    private boolean startAltar(ServerLevel level, RitualProfile profile, List<ItemStack> remainingInputs) {
+    private boolean startAltar(ServerLevel level, RitualProfile profile, List<ItemStack> remainingInputs, NetworkAccess network) {
         RitualProfile.CoreInput coreInput = profile.coreInput();
         if (profile.usesFakePlayer()) {
             return startByHand(level, profile, remainingInputs);
@@ -226,7 +236,10 @@ public class RitualJob {
             return insertAllIntoCore(level, coreInput, remainingInputs);
         }
 
-        int coreInputIndex = findCoreInput(level, coreInput, coreInput.select(), remainingInputs);
+        int coreInputIndex = ARS_NOUVEAU_LOADED ? ArsNouveauCompat.findApparatusInput(level, this.corePos, remainingInputs) : NO_CORE_INPUT;
+        if (coreInputIndex == NO_CORE_INPUT) {
+            coreInputIndex = findCoreInput(level, coreInput, coreInput.select(), remainingInputs);
+        }
         if (coreInputIndex == INVALID_CORE_INPUT) {
             return false;
         }
@@ -237,43 +250,56 @@ public class RitualJob {
         ItemStack coreStack = ItemStack.EMPTY;
         if (coreInputIndex >= 0) {
             ItemStack stack = remainingInputs.get(coreInputIndex);
-            coreStack = stack.split(1);
+            coreStack = stack.split(coreInput.wholeStack() ? stack.getCount() : 1);
             if (stack.isEmpty()) {
                 remainingInputs.remove(coreInputIndex);
             }
         }
-
-        if (coreStack.isEmpty()) {
-            return insertIntoContainers(level, profile, remainingInputs, null, ItemStack.EMPTY) != null;
+        if (ARS_NOUVEAU_LOADED && !ArsNouveauCompat.canImbue(level, this.corePos, coreStack, this.mainOutput)) {
+            return false;
         }
+        List<ItemStack> extraStacks = takeExtraStacks(coreInput, remainingInputs);
 
-        ResourceHandler<net.neoforged.neoforge.transfer.item.ItemResource> coreHandler = ItemHelper.getHandler(level, this.corePos);
-        if (coreHandler == null) {
+        IItemHandler coreHandler = coreStack.isEmpty() ? null : ItemHelper.getHandler(level, this.corePos);
+        if (!coreStack.isEmpty() && coreHandler == null) {
             return false;
         }
 
-        if (coreInput.simulate()) {
-            this.coreFilled = insertIntoContainers(level, profile, remainingInputs, coreHandler, coreStack) != null;
-            return this.coreFilled;
+        Map<Integer, ItemStack> plannedSlots = new LinkedHashMap<>();
+        if (coreHandler != null && coreInput.simulate() && !(planCoreSlots(plannedSlots, coreHandler, coreInput.slot(), List.of(coreStack)) && planCoreSlots(plannedSlots, coreHandler, -1, extraStacks))) {
+            return false;
         }
 
-        List<PlacedStack> placedStacks = insertIntoContainers(level, profile, remainingInputs, null, ItemStack.EMPTY);
+        List<PlacedStack> placedStacks = insertIntoContainers(level, profile, remainingInputs);
         if (placedStacks == null) {
             return false;
         }
-
-        try (Transaction transaction = Transaction.openRoot()) {
-            if (ItemHelper.insert(coreHandler, coreInput.slot(), coreStack, transaction) == 1) {
-                transaction.commit();
-                this.coreFilled = true;
-            }
+        if (coreHandler == null) {
+            return true;
         }
 
+        if (coreInput.simulate()) {
+            this.coreFilled = insertIntoSlots(coreHandler, plannedSlots);
+        } else {
+            ItemStack insertedStack = coreStack;
+            Supplier<Boolean> insertion = () -> ItemHelper.insert(coreHandler, coreInput.slot(), insertedStack, false) == insertedStack.getCount();
+            this.coreFilled = ARS_NOUVEAU_LOADED ? ArsNouveauCompat.withNetworkSource(level, this.corePos, network, insertion) : insertion.get();
+        }
         if (!this.coreFilled) {
             takeBackPlacedStacks(level, placedStacks);
             RefinedRituals.LOGGER.debug("Core at {} refused {}", this.corePos, coreStack);
         }
         return this.coreFilled;
+    }
+
+    private static List<ItemStack> takeExtraStacks(RitualProfile.CoreInput coreInput, List<ItemStack> remainingInputs) {
+        if (coreInput.extraItems().isEmpty()) {
+            return List.of();
+        }
+
+        List<ItemStack> extraStacks = remainingInputs.stream().filter(coreInput.extraItems().get()::matches).toList();
+        remainingInputs.removeAll(extraStacks);
+        return extraStacks;
     }
 
     private boolean startByHand(ServerLevel level, RitualProfile profile, List<ItemStack> remainingInputs) {
@@ -351,36 +377,53 @@ public class RitualJob {
             case CLICK -> FakePlayerHelper.placeItem(level, pos, stack);
             case MENU -> FakePlayerHelper.insertIntoMenu(level, pos, slot, stack);
             case HANDLER -> {
-                ResourceHandler<net.neoforged.neoforge.transfer.item.ItemResource> handler = ItemHelper.getHandler(level, pos);
-                if (handler == null || !ItemHelper.isEmpty(handler)) {
-                    yield false;
-                }
-                try (Transaction transaction = Transaction.openRoot()) {
-                    if (ItemHelper.insert(handler, slot, stack.copyWithCount(1), transaction) != 1) {
-                        yield false;
-                    }
-                    transaction.commit();
-                }
-                yield true;
+                IItemHandler handler = ItemHelper.getHandler(level, pos);
+                yield handler != null && ItemHelper.isEmpty(handler) && ItemHelper.insert(handler, slot, stack.copyWithCount(1), false) == 1;
             }
         };
     }
 
     private boolean insertAllIntoCore(ServerLevel level, RitualProfile.CoreInput coreInput, List<ItemStack> remainingInputs) {
-        ResourceHandler<net.neoforged.neoforge.transfer.item.ItemResource> coreHandler = ItemHelper.getHandler(level, this.corePos);
+        IItemHandler coreHandler = ItemHelper.getHandler(level, this.corePos);
         if (coreHandler == null || !ItemHelper.isEmpty(coreHandler)) {
             return false;
         }
 
-        try (Transaction transaction = Transaction.openRoot()) {
-            for (ItemStack stack : remainingInputs) {
-                if (ItemHelper.insert(coreHandler, coreInput.slot(), stack, transaction) != stack.getCount()) {
-                    return false;
+        Map<Integer, ItemStack> plannedSlots = new LinkedHashMap<>();
+        this.coreFilled = planCoreSlots(plannedSlots, coreHandler, coreInput.slot(), remainingInputs) && insertIntoSlots(coreHandler, plannedSlots);
+        return this.coreFilled;
+    }
+
+    private static boolean insertIntoSlots(IItemHandler handler, Map<Integer, ItemStack> plannedSlots) {
+        List<ItemStack> insertedStacks = new ArrayList<>();
+        for (Map.Entry<Integer, ItemStack> entry : plannedSlots.entrySet()) {
+            int inserted = ItemHelper.insert(handler, entry.getKey(), entry.getValue(), false);
+            insertedStacks.add(entry.getValue().copyWithCount(inserted));
+            if (inserted != entry.getValue().getCount()) {
+                for (ItemStack insertedStack : insertedStacks) {
+                    ItemHelper.extract(handler, stack -> ItemStack.isSameItemSameComponents(stack, insertedStack), insertedStack.getCount());
+                }
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean planCoreSlots(Map<Integer, ItemStack> plannedSlots, IItemHandler coreHandler, int coreSlot, List<ItemStack> stacks) {
+        for (ItemStack plannedStack : stacks) {
+            ItemStack stack = plannedStack.copy();
+            for (int slot = 0; slot < coreHandler.getSlots() && !stack.isEmpty(); slot++) {
+                if (plannedSlots.containsKey(slot) || (coreSlot >= 0 && slot != coreSlot)) continue;
+
+                int inserted = ItemHelper.insert(coreHandler, slot, stack, true);
+                if (inserted > 0) {
+                    plannedSlots.put(slot, stack.split(inserted));
                 }
             }
-            transaction.commit();
+            if (!stack.isEmpty()) {
+                return false;
+            }
         }
-        this.coreFilled = true;
         return true;
     }
 
@@ -404,70 +447,65 @@ public class RitualJob {
         };
     }
 
-    private @Nullable List<PlacedStack> insertIntoContainers(ServerLevel level, RitualProfile profile, List<ItemStack> remainingInputs, @Nullable ResourceHandler<net.neoforged.neoforge.transfer.item.ItemResource> coreHandler, ItemStack coreStack) {
-        List<PlacedStack> placedStacks = new ArrayList<>();
-        try (Transaction transaction = Transaction.openRoot()) {
-            for (RitualProfile.ContainerGroup group : profile.groups()) {
-                for (BlockPos pos : getContainerPositions(level, this.corePos, group)) {
-                    if (remainingInputs.isEmpty()) break;
+    private @Nullable List<PlacedStack> insertIntoContainers(ServerLevel level, RitualProfile profile, List<ItemStack> remainingInputs) {
+        Map<BlockPos, PlannedStack> plannedStacks = new LinkedHashMap<>();
+        for (RitualProfile.ContainerGroup group : profile.groups()) {
+            for (BlockPos pos : getContainerPositions(level, this.corePos, group)) {
+                if (remainingInputs.isEmpty()) break;
 
-                    ResourceHandler<net.neoforged.neoforge.transfer.item.ItemResource> handler = ItemHelper.getHandler(level, pos);
-                    if (handler == null) continue;
+                IItemHandler handler = plannedStacks.containsKey(pos) ? null : ItemHelper.getHandler(level, pos);
+                if (handler == null) continue;
 
-                    ItemStack insertedStack = group.fill() == RitualProfile.Fill.ONE_EACH ? insertOne(handler, group.slot(), remainingInputs, transaction) : insertStack(handler, group.slot(), remainingInputs, transaction);
-                    if (!insertedStack.isEmpty()) {
-                        placedStacks.add(new PlacedStack(pos, insertedStack));
-                    }
+                ItemStack stack = group.fill() == RitualProfile.Fill.ONE_EACH ? planOne(handler, group.slot(), remainingInputs) : planStack(handler, group.slot(), remainingInputs);
+                if (!stack.isEmpty()) {
+                    plannedStacks.put(pos, new PlannedStack(handler, group.slot(), stack));
                 }
             }
-
-            if (!remainingInputs.isEmpty()) {
-                return null;
-            }
-            if (coreHandler != null && ItemHelper.insert(coreHandler, profile.coreInput().slot(), coreStack, transaction) != 1) {
-                return null;
-            }
-            transaction.commit();
+        }
+        if (!remainingInputs.isEmpty()) {
+            return null;
         }
 
-        for (PlacedStack placedStack : placedStacks) {
-            if (!this.filledPositions.contains(placedStack.pos())) {
-                this.filledPositions.add(placedStack.pos());
+        List<PlacedStack> placedStacks = new ArrayList<>();
+        for (Map.Entry<BlockPos, PlannedStack> entry : plannedStacks.entrySet()) {
+            PlannedStack plannedStack = entry.getValue();
+            int inserted = ItemHelper.insert(plannedStack.handler(), plannedStack.slot(), plannedStack.stack(), false);
+            if (inserted > 0) {
+                placedStacks.add(new PlacedStack(entry.getKey(), plannedStack.stack().copyWithCount(inserted)));
+            }
+            if (inserted != plannedStack.stack().getCount()) {
+                takeBackPlacedStacks(level, placedStacks);
+                return null;
             }
         }
+        this.filledPositions.addAll(plannedStacks.keySet());
         return placedStacks;
     }
 
-    private static ItemStack insertOne(ResourceHandler<net.neoforged.neoforge.transfer.item.ItemResource> handler, int slot, List<ItemStack> remainingInputs, Transaction transaction) {
-        if (!ItemHelper.isEmpty(handler)) {
-            return ItemStack.EMPTY;
-        }
-
+    private static ItemStack planOne(IItemHandler handler, int slot, List<ItemStack> remainingInputs) {
         ItemStack stack = remainingInputs.getFirst();
-        ItemStack stackToInsert = stack.copyWithCount(1);
-        if (ItemHelper.insert(handler, slot, stackToInsert, transaction) != 1) {
+        if (!ItemHelper.isEmpty(handler) || ItemHelper.insert(handler, slot, stack.copyWithCount(1), true) != 1) {
             return ItemStack.EMPTY;
         }
 
-        stack.shrink(1);
+        ItemStack plannedStack = stack.split(1);
         if (stack.isEmpty()) {
             remainingInputs.removeFirst();
         }
-        return stackToInsert;
+        return plannedStack;
     }
 
-    private static ItemStack insertStack(ResourceHandler<net.neoforged.neoforge.transfer.item.ItemResource> handler, int slot, List<ItemStack> remainingInputs, Transaction transaction) {
+    private static ItemStack planStack(IItemHandler handler, int slot, List<ItemStack> remainingInputs) {
         Iterator<ItemStack> iterator = remainingInputs.iterator();
         while (iterator.hasNext()) {
             ItemStack stack = iterator.next();
-            int inserted = ItemHelper.insert(handler, slot, stack, transaction);
+            int inserted = ItemHelper.insert(handler, slot, stack, true);
             if (inserted > 0) {
-                ItemStack insertedStack = stack.copyWithCount(inserted);
-                stack.shrink(inserted);
+                ItemStack plannedStack = stack.split(inserted);
                 if (stack.isEmpty()) {
                     iterator.remove();
                 }
-                return insertedStack;
+                return plannedStack;
             }
         }
         return ItemStack.EMPTY;
@@ -475,7 +513,7 @@ public class RitualJob {
 
     private static void takeBackPlacedStacks(ServerLevel level, List<PlacedStack> placedStacks) {
         for (PlacedStack placedStack : placedStacks) {
-            ResourceHandler<net.neoforged.neoforge.transfer.item.ItemResource> handler = ItemHelper.getHandler(level, placedStack.pos());
+            IItemHandler handler = ItemHelper.getHandler(level, placedStack.pos());
             if (handler != null) {
                 ItemHelper.extract(handler, stack -> ItemStack.isSameItemSameComponents(stack, placedStack.stack()), placedStack.stack().getCount());
             }
@@ -483,6 +521,11 @@ public class RitualJob {
     }
 
     private static List<BlockPos> getContainerPositions(ServerLevel level, BlockPos corePos, RitualProfile.ContainerGroup group) {
+        List<BlockPos> injectorPositions = DRACONIC_EVOLUTION_LOADED ? FusionCraftingCompat.getInjectorPositions(level, corePos) : null;
+        if (injectorPositions != null) {
+            return injectorPositions.stream().filter(pos -> group.blocks().matches(level.getBlockState(pos))).toList();
+        }
+
         List<BlockPos> positions = new ArrayList<>();
         if (!group.offsets().isEmpty()) {
             for (BlockPos offset : group.offsets()) {
@@ -533,15 +576,24 @@ public class RitualJob {
     }
 
     public void supplyPower(ServerLevel level, NetworkAccess network) {
-        if (this.orbPowerSupply != null && !this.finished && !isRecovering() && level.isLoaded(this.corePos)) {
+        if (this.finished || isRecovering() || !level.isLoaded(this.corePos)) return;
+
+        if (this.orbPowerSupply != null) {
             this.orbPowerSupply.tick(level, this.corePos, network);
         }
+        tickPowerSupply(level, network);
     }
 
     private void tickAltar(ServerLevel level, RitualProfile profile, NetworkAccess network, List<ItemStack> outputBuffer) {
         if (ROOTS_CLASSIC_LOADED) {
             RootsClassicCompat.resumeRitual(level, this.corePos);
             RootsClassicCompat.lightBraziers(level, this.filledPositions);
+        }
+        if (DRACONIC_EVOLUTION_LOADED) {
+            FusionCraftingCompat.startCraft(level, this.corePos);
+        }
+        if (ARS_NOUVEAU_LOADED) {
+            ArsNouveauCompat.fillImbuementChamber(level, this.corePos, network);
         }
         if (this.essenceSupply != null) {
             this.essenceSupply.tick(level, this.corePos, this.filledPositions, network, outputBuffer);
@@ -557,6 +609,16 @@ public class RitualJob {
         } else {
             fillCore(level);
         }
+    }
+
+    private void tickPowerSupply(ServerLevel level, NetworkAccess network) {
+        List<NetworkPowerSupply.Target> targets = DRACONIC_EVOLUTION_LOADED ? FusionCraftingCompat.getPowerTargets(level, this.corePos) : List.of();
+        int rate = ServerConfig.CONFIG.injectorPowerRate.get();
+        if (targets.isEmpty() && ACTUALLY_ADDITIONS_LOADED) {
+            targets = EmpowererCompat.getPowerTargets(level, this.corePos);
+            rate = ServerConfig.CONFIG.standPowerRate.get();
+        }
+        this.powerSupply.tick(targets, rate, network);
     }
 
     private void tickWorldTransform(ServerLevel level, RitualProfile profile, NetworkAccess network, List<ItemStack> outputBuffer) {
@@ -699,7 +761,7 @@ public class RitualJob {
             return false;
         }
         if (state.getFluidState().isSource()) {
-            this.returnedFluids.add(new FluidAmount(net.neoforged.neoforge.transfer.fluid.FluidResource.of(state.getFluidState().getType()), FluidType.BUCKET_VOLUME));
+            this.returnedFluids.add(new FluidAmount(new FluidResource(state.getFluidState().getType()), FluidType.BUCKET_VOLUME));
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         }
         return true;
@@ -778,12 +840,19 @@ public class RitualJob {
             RitualProfile.Activation activation = activations.get(i);
             boolean isVirtual = activation.source() == RitualProfile.Source.VIRTUAL;
             boolean isFinished = (this.finishedActivations & (1 << i)) != 0;
-            if (activation.type() != RitualProfile.ActivationType.USE_ITEM || (!canUseItems && !isVirtual)) continue;
+            if (activation.type() == RitualProfile.ActivationType.REDSTONE || (!canUseItems && !isVirtual)) continue;
             if ((isFinished && (!activation.repeat() || !isIntervalOver(activation))) || !canActivate(level, activation)) continue;
 
             ItemStack stack = isVirtual ? activation.item().map(ItemFilter::getFirstStack).orElse(ItemStack.EMPTY) : getActivationItem(activation, network);
             if (stack.isEmpty() && !isVirtual) {
                 this.neededItem = activation.item().orElse(null);
+                continue;
+            }
+
+            if (activation.type() == RitualProfile.ActivationType.DROP_ITEM) {
+                Vec3 dropPos = Vec3.upFromBottomCenterOf(this.corePos, 1);
+                level.addFreshEntity(new ItemEntity(level, dropPos.x, dropPos.y, dropPos.z, stack, 0, 0, 0));
+                this.finishedActivations |= 1 << i;
                 continue;
             }
 
@@ -813,6 +882,9 @@ public class RitualJob {
             return false;
         }
         CompoundTag data = blockEntity.saveWithoutMetadata(level.registryAccess());
+        if (FORBIDDEN_ARCANUS_LOADED) {
+            HephaestusForgeCompat.addRitualData(blockEntity, data);
+        }
         return keys.stream().allMatch(data::contains);
     }
 
@@ -849,20 +921,29 @@ public class RitualJob {
             }
         }
 
-        if (collect.itemEntityRadius() > 0) {
-            for (ItemEntity itemEntity : getItemEntities(level, collect.itemEntityRadius())) {
-                ItemStack stack = itemEntity.getItem().copy();
-                int amount = Math.min(stack.getCount(), getRemainingAmount(stack));
-                if (amount > 0) {
-                    addOutput(stack.split(amount), outputBuffer);
-                    updateItemEntity(itemEntity, stack);
-                }
+        collectItemEntities(level, profile, outputBuffer);
+    }
+
+    private boolean collectItemEntities(ServerLevel level, RitualProfile profile, List<ItemStack> outputBuffer) {
+        if (profile.collect().itemEntityRadius() <= 0) {
+            return false;
+        }
+
+        boolean collected = false;
+        for (ItemEntity itemEntity : getItemEntities(level, profile.collect().itemEntityRadius())) {
+            ItemStack stack = itemEntity.getItem().copy();
+            int amount = Math.min(stack.getCount(), getRemainingAmount(stack));
+            if (amount > 0) {
+                addOutput(stack.split(amount), outputBuffer);
+                updateItemEntity(itemEntity, stack);
+                collected = true;
             }
         }
+        return collected;
     }
 
     private void collectFromContainer(ServerLevel level, BlockPos pos, List<ItemStack> outputBuffer) {
-        ResourceHandler<net.neoforged.neoforge.transfer.item.ItemResource> handler = ItemHelper.getHandler(level, pos);
+        IItemHandler handler = ItemHelper.getHandler(level, pos);
         if (handler == null) return;
 
         for (ItemStack output : this.outputs) {
@@ -944,7 +1025,7 @@ public class RitualJob {
         }
 
         ItemHelper.addStacks(outputBuffer, returnedItems);
-        this.recoverUntil = this.ticks + RECOVERY_TICKS;
+        this.recoverUntil = this.ticks + (profile == null ? 0 : profile.collect().recoveryTime());
         this.finished = this.missingItems.isEmpty();
         this.aborted = true;
     }
@@ -994,6 +1075,15 @@ public class RitualJob {
         if (ROOTS_CLASSIC_LOADED) {
             RootsClassicCompat.extinguishBraziers(level, this.corePos, this.filledPositions);
         }
+        if (FORBIDDEN_ARCANUS_LOADED) {
+            HephaestusForgeCompat.stopRitual(level, this.corePos, this.filledPositions, stacks);
+        }
+        if (this.coreFilled && ARS_NOUVEAU_LOADED) {
+            ArsNouveauCompat.cancelCraft(level, this.corePos);
+        }
+        if (this.coreFilled && DRACONIC_EVOLUTION_LOADED) {
+            FusionCraftingCompat.takeCatalyst(level, this.corePos, stacks);
+        }
         boolean usesFakePlayer = profile != null && profile.usesFakePlayer();
         List<BlockPos> positions = new ArrayList<>(this.filledPositions);
         if (this.coreFilled && usesFakePlayer && profile.coreInput().access() == RitualProfile.Access.MENU) {
@@ -1003,7 +1093,7 @@ public class RitualJob {
         }
 
         for (BlockPos pos : positions) {
-            ResourceHandler<net.neoforged.neoforge.transfer.item.ItemResource> handler = ItemHelper.getHandler(level, pos);
+            IItemHandler handler = ItemHelper.getHandler(level, pos);
             if (handler != null) {
                 ItemHelper.addStacks(stacks, ItemHelper.extractAll(handler));
             } else if (usesFakePlayer && level.isLoaded(pos) && level.getBlockEntity(pos) != null) {
@@ -1013,11 +1103,11 @@ public class RitualJob {
     }
 
     private void takeCoreItemsByHand(ServerLevel level, List<ItemStack> stacks) {
-        ResourceHandler<net.neoforged.neoforge.transfer.item.ItemResource> coreHandler = ItemHelper.getHandler(level, this.corePos);
+        IItemHandler coreHandler = ItemHelper.getHandler(level, this.corePos);
         if (coreHandler == null) return;
 
-        for (int i = 0; i < coreHandler.size() && !ItemHelper.isEmpty(coreHandler); i++) {
-            ItemHelper.addStack(stacks, FakePlayerHelper.useItemOn(level, this.corePos, ItemStack.EMPTY, RitualProfile.Click.BLOCK));
+        if (!ItemHelper.isEmpty(coreHandler)) {
+            ItemHelper.addStacks(stacks, FakePlayerHelper.takeItems(level, this.corePos));
         }
     }
 
@@ -1034,6 +1124,9 @@ public class RitualJob {
                     updateItemEntity(itemEntity, stack);
                 }
                 this.missingItems.removeIf(ItemStack::isEmpty);
+            }
+            if (!this.missingItems.isEmpty() && collectItemEntities(level, profile, outputBuffer)) {
+                this.missingItems.clear();
             }
         }
 
@@ -1099,7 +1192,7 @@ public class RitualJob {
     }
 
     public boolean isOutOfPower() {
-        return this.orbPowerSupply != null && this.orbPowerSupply.isOutOfPower();
+        return this.powerSupply.isOutOfPower() || (this.orbPowerSupply != null && this.orbPowerSupply.isOutOfPower());
     }
 
     public boolean needsPickaxe() {
@@ -1130,66 +1223,69 @@ public class RitualJob {
         return this.aborted;
     }
 
-    public void save(ValueOutput output) {
-        output.store("profile", Identifier.CODEC, this.profileId);
-        output.store("core", BlockPos.CODEC, this.corePos);
-        output.store("primary", ItemHelper.STACKS_CODEC, List.of(this.mainOutput));
-        output.store("expected", ItemHelper.STACKS_CODEC, this.outputs);
-        output.store("inputs", ItemHelper.STACKS_CODEC, this.inputs);
-        output.store("reserved", ItemHelper.STACKS_CODEC, this.activationItems);
-        output.store("missing", ItemHelper.STACKS_CODEC, this.missingItems);
-        output.store("fluids", FLUIDS_CODEC, this.fluids);
-        output.store("fluid_outputs", FluidAmount.CODEC.listOf(), this.fluidOutputs);
-        output.store("filled", POSITIONS_CODEC, this.filledPositions);
-        output.putBoolean("core_filled", this.coreFilled);
-        output.store("to_place", ItemHelper.STACKS_CODEC, this.blocksToPlace);
-        output.store("placed", POSITIONS_CODEC, this.placedPositions);
-        output.store("placed_states", STATES_CODEC, this.placedStates);
-        output.putBoolean("stalled", this.stalled || this.justPlaced);
+    public void save(CompoundTag tag, HolderLookup.Provider registries) {
+        NbtHelper.store(tag, registries, "profile", ResourceLocation.CODEC, this.profileId);
+        NbtHelper.store(tag, registries, "core", BlockPos.CODEC, this.corePos);
+        NbtHelper.store(tag, registries, "primary", ItemHelper.STACKS_CODEC, List.of(this.mainOutput));
+        NbtHelper.store(tag, registries, "expected", ItemHelper.STACKS_CODEC, this.outputs);
+        NbtHelper.store(tag, registries, "inputs", ItemHelper.STACKS_CODEC, this.inputs);
+        NbtHelper.store(tag, registries, "reserved", ItemHelper.STACKS_CODEC, this.activationItems);
+        NbtHelper.store(tag, registries, "missing", ItemHelper.STACKS_CODEC, this.missingItems);
+        NbtHelper.store(tag, registries, "fluids", FLUIDS_CODEC, this.fluids);
+        NbtHelper.store(tag, registries, "fluid_outputs", FluidAmount.CODEC.listOf(), this.fluidOutputs);
+        NbtHelper.store(tag, registries, "filled", POSITIONS_CODEC, this.filledPositions);
+        tag.putBoolean("core_filled", this.coreFilled);
+        NbtHelper.store(tag, registries, "to_place", ItemHelper.STACKS_CODEC, this.blocksToPlace);
+        NbtHelper.store(tag, registries, "placed", POSITIONS_CODEC, this.placedPositions);
+        NbtHelper.store(tag, registries, "placed_states", STATES_CODEC, this.placedStates);
+        tag.putBoolean("stalled", this.stalled || this.justPlaced);
         if (this.essenceSupply != null) {
-            output.putInt("essence_slots", this.essenceSupply.getSuppliedSlots());
+            tag.putInt("essence_slots", this.essenceSupply.getSuppliedSlots());
         }
-        output.putInt("ticks", this.ticks);
-        output.putInt("activations", this.finishedActivations);
-        output.putInt("recover_until", this.recoverUntil);
+        tag.putInt("ticks", this.ticks);
+        tag.putInt("activations", this.finishedActivations);
+        tag.putInt("recover_until", this.recoverUntil);
     }
 
-    public static Optional<RitualJob> load(ValueInput input) {
-        Optional<Identifier> profileId = input.read("profile", Identifier.CODEC);
-        Optional<BlockPos> corePos = input.read("core", BlockPos.CODEC);
+    public static Optional<RitualJob> load(CompoundTag tag, HolderLookup.Provider registries) {
+        Optional<ResourceLocation> profileId = NbtHelper.read(tag, registries, "profile", ResourceLocation.CODEC);
+        Optional<BlockPos> corePos = NbtHelper.read(tag, registries, "core", BlockPos.CODEC);
         if (profileId.isEmpty() || corePos.isEmpty()) {
             return Optional.empty();
         }
 
-        List<ItemStack> mainOutput = input.read("primary", ItemHelper.STACKS_CODEC).orElse(List.of());
+        List<ItemStack> mainOutput = NbtHelper.read(tag, registries, "primary", ItemHelper.STACKS_CODEC).orElse(List.of());
         RitualJob job = new RitualJob(profileId.get(), corePos.get(), mainOutput.isEmpty() ? ItemStack.EMPTY : mainOutput.getFirst());
-        input.read("expected", ItemHelper.STACKS_CODEC).ifPresent(job.outputs::addAll);
-        input.read("inputs", ItemHelper.STACKS_CODEC).ifPresent(job.inputs::addAll);
-        input.read("reserved", ItemHelper.STACKS_CODEC).ifPresent(job.activationItems::addAll);
-        input.read("missing", ItemHelper.STACKS_CODEC).ifPresent(job.missingItems::addAll);
-        input.read("fluids", FLUIDS_CODEC).ifPresent(job.fluids::addAll);
-        input.read("fluid_outputs", FluidAmount.CODEC.listOf()).ifPresent(job.fluidOutputs::addAll);
-        input.read("filled", POSITIONS_CODEC).ifPresent(job.filledPositions::addAll);
-        input.read("to_place", ItemHelper.STACKS_CODEC).ifPresent(job.blocksToPlace::addAll);
+        NbtHelper.read(tag, registries, "expected", ItemHelper.STACKS_CODEC).ifPresent(job.outputs::addAll);
+        NbtHelper.read(tag, registries, "inputs", ItemHelper.STACKS_CODEC).ifPresent(job.inputs::addAll);
+        NbtHelper.read(tag, registries, "reserved", ItemHelper.STACKS_CODEC).ifPresent(job.activationItems::addAll);
+        NbtHelper.read(tag, registries, "missing", ItemHelper.STACKS_CODEC).ifPresent(job.missingItems::addAll);
+        NbtHelper.read(tag, registries, "fluids", FLUIDS_CODEC).ifPresent(job.fluids::addAll);
+        NbtHelper.read(tag, registries, "fluid_outputs", FluidAmount.CODEC.listOf()).ifPresent(job.fluidOutputs::addAll);
+        NbtHelper.read(tag, registries, "filled", POSITIONS_CODEC).ifPresent(job.filledPositions::addAll);
+        NbtHelper.read(tag, registries, "to_place", ItemHelper.STACKS_CODEC).ifPresent(job.blocksToPlace::addAll);
 
-        List<BlockPos> placedPositions = input.read("placed", POSITIONS_CODEC).orElse(List.of());
-        List<BlockState> placedStates = input.read("placed_states", STATES_CODEC).orElse(List.of());
+        List<BlockPos> placedPositions = NbtHelper.read(tag, registries, "placed", POSITIONS_CODEC).orElse(List.of());
+        List<BlockState> placedStates = NbtHelper.read(tag, registries, "placed_states", STATES_CODEC).orElse(List.of());
         if (placedPositions.size() == placedStates.size()) {
             job.placedPositions.addAll(placedPositions);
             job.placedStates.addAll(placedStates);
         }
 
-        job.coreFilled = input.getBooleanOr("core_filled", false);
-        job.justPlaced = input.getBooleanOr("stalled", false);
+        job.coreFilled = tag.getBoolean("core_filled");
+        job.justPlaced = tag.getBoolean("stalled");
         if (FORBIDDEN_ARCANUS_LOADED) {
-            job.essenceSupply = new ForgeEssenceSupply(input.getIntOr("essence_slots", 0));
+            job.essenceSupply = new ForgeEssenceSupply(tag.getInt("essence_slots"));
         }
-        job.ticks = input.getIntOr("ticks", 0);
-        job.finishedActivations = input.getIntOr("activations", 0);
-        job.recoverUntil = input.getIntOr("recover_until", 0);
+        job.ticks = tag.getInt("ticks");
+        job.finishedActivations = tag.getInt("activations");
+        job.recoverUntil = tag.getInt("recover_until");
         return Optional.of(job);
     }
 
     private record PlacedStack(BlockPos pos, ItemStack stack) {
+    }
+
+    private record PlannedStack(IItemHandler handler, int slot, ItemStack stack) {
     }
 }

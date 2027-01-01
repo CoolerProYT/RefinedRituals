@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(PatternResolver.class)
 public class PatternResolverMixin {
-    @ModifyExpressionValue(method = "getOutput", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/crafting/CraftingRecipe;assemble(Lnet/minecraft/world/item/crafting/RecipeInput;)Lnet/minecraft/world/item/ItemStack;"))
+    @ModifyExpressionValue(method = "getOutput", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/crafting/CraftingRecipe;assemble(Lnet/minecraft/world/item/crafting/RecipeInput;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/world/item/ItemStack;"))
     private ItemStack refinedrituals$removeRandomComponents(ItemStack result) {
         return result.isEmpty() ? result : PatternComponentHelper.withExpectedComponents(result, new ItemStack(result.getItem()));
     }

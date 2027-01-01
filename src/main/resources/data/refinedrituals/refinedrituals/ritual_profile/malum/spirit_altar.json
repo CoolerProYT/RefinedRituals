@@ -1,0 +1,51 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "malum"
+    }
+  ],
+  "core": "malum:spirit_altar",
+  "groups": [
+    {
+      "blocks": [
+        "malum:runewood_item_pedestal",
+        "malum:runewood_item_stand",
+        "malum:gilded_runewood_item_pedestal",
+        "malum:gilded_runewood_item_stand",
+        "malum:soulwood_item_pedestal",
+        "malum:soulwood_item_stand",
+        "malum:ornate_soulwood_item_pedestal",
+        "malum:ornate_soulwood_item_stand",
+        "malum:tainted_rock_item_pedestal",
+        "malum:tainted_rock_item_stand",
+        "malum:twisted_rock_item_pedestal",
+        "malum:twisted_rock_item_stand"
+      ],
+      "radius": [
+        4,
+        3,
+        4
+      ],
+      "fill": "stack"
+    }
+  ],
+  "core_input": {
+    "select": "recipe",
+    "recipe": {
+      "type": "malum:spirit_infusion",
+      "field": "input",
+      "result_field": "result"
+    },
+    "fallback": "refuse",
+    "slot": 0,
+    "whole_stack": true,
+    "extra_items": "#malum:spirits"
+  },
+  "collect": {
+    "core": false,
+    "leftovers": true,
+    "item_entity_radius": 2
+  },
+  "timeout": 3000
+}

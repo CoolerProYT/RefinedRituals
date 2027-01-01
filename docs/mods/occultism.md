@@ -6,7 +6,7 @@ Any ritual that gives you an item can be automated.
 
 Draw the pentacle and place the bowls yourself. The assembler doesn't build anything. Keep the sacrificial bowls within 8 blocks of the golden bowl, and link the assembler to the golden bowl. Iesnium bowls, dark bowls and chalices work too.
 
-The result can drop on the ground or go into a Ritual Catcher. The assembler picks it up from both.
+The result drops on the ground and the assembler picks it up.
 
 ## Books of Binding
 

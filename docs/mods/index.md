@@ -12,6 +12,11 @@ All of these are optional. Install the ones you like and the assembler will know
 | [Powah](./powah) | Energizing Orb | <WaitTime mod="powah" /> |
 | [Forbidden & Arcanus](./forbidden-arcanus) | Hephaestus Forge | <WaitTime mod="forbidden_arcanus" /> |
 | [Roots Classic](./roots-classic) | Casting Altar | <WaitTime mod="rootsclassic" /> |
+| [Ars Nouveau](./ars-nouveau) | Enchanting Apparatus, Imbuement Chamber | <WaitTime mod="ars_nouveau" /> |
+| [Draconic Evolution](./draconic-evolution) | Fusion Crafting Core | <WaitTime mod="draconicevolution" /> |
+| [Actually Additions](./actually-additions) | Empowerer | <WaitTime mod="actuallyadditions" /> |
+| [Malum](./malum) | Spirit Altar | <WaitTime mod="malum" /> |
+| [Nature's Aura](./natures-aura) | Natural Altar, Offering Table | <WaitTime mod="naturesaura" /> |
 
 Your mod isn't here? You can [add it with a datapack](/datapacks/).
 

@@ -7,7 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.material.Fluid;
 
@@ -43,8 +43,8 @@ public record RitualProfile(Mode mode, BlockFilter core, List<ContainerGroup> gr
         ).apply(instance, ContainerGroup::new));
     }
 
-    public record CoreInput(Select select, Optional<ItemFilter> match, Optional<RecipeLink> recipe, Select fallback, int slot, boolean simulate, Access access, List<String> fluids) {
-        public static final CoreInput DEFAULT = new CoreInput(Select.FIRST, Optional.empty(), Optional.empty(), Select.FIRST, -1, true, Access.HANDLER, List.of());
+    public record CoreInput(Select select, Optional<ItemFilter> match, Optional<RecipeLink> recipe, Select fallback, int slot, boolean simulate, Access access, List<String> fluids, boolean wholeStack, Optional<ItemFilter> extraItems) {
+        public static final CoreInput DEFAULT = new CoreInput(Select.FIRST, Optional.empty(), Optional.empty(), Select.FIRST, -1, true, Access.HANDLER, List.of(), false, Optional.empty());
 
         public static final Codec<CoreInput> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 CodecHelper.enumCodec(Select.class).optionalFieldOf("select", Select.FIRST).forGetter(CoreInput::select),
@@ -54,12 +54,14 @@ public record RitualProfile(Mode mode, BlockFilter core, List<ContainerGroup> gr
                 Codec.INT.optionalFieldOf("slot", -1).forGetter(CoreInput::slot),
                 Codec.BOOL.optionalFieldOf("simulate", true).forGetter(CoreInput::simulate),
                 CodecHelper.enumCodec(Access.class).optionalFieldOf("access", Access.HANDLER).forGetter(CoreInput::access),
-                CodecHelper.STRING_OR_LIST.optionalFieldOf("fluids", List.of()).forGetter(CoreInput::fluids)
+                CodecHelper.STRING_OR_LIST.optionalFieldOf("fluids", List.of()).forGetter(CoreInput::fluids),
+                Codec.BOOL.optionalFieldOf("whole_stack", false).forGetter(CoreInput::wholeStack),
+                ItemFilter.CODEC.optionalFieldOf("extra_items").forGetter(CoreInput::extraItems)
         ).apply(instance, CoreInput::new));
 
         public boolean acceptsFluid(Fluid fluid) {
             for (String entry : this.fluids) {
-                Identifier id = Identifier.tryParse(entry.startsWith("#") ? entry.substring(1) : entry);
+                ResourceLocation id = ResourceLocation.tryParse(entry.startsWith("#") ? entry.substring(1) : entry);
                 if (id != null && (entry.startsWith("#") ? BuiltInRegistries.FLUID.wrapAsHolder(fluid).is(TagKey.create(Registries.FLUID, id)) : BuiltInRegistries.FLUID.getKey(fluid).equals(id))) {
                     return true;
                 }
@@ -68,9 +70,9 @@ public record RitualProfile(Mode mode, BlockFilter core, List<ContainerGroup> gr
         }
     }
 
-    public record RecipeLink(Identifier type, String field, Optional<String> resultField, boolean multiple) {
+    public record RecipeLink(ResourceLocation type, String field, Optional<String> resultField, boolean multiple) {
         public static final Codec<RecipeLink> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                Identifier.CODEC.fieldOf("type").forGetter(RecipeLink::type),
+                ResourceLocation.CODEC.fieldOf("type").forGetter(RecipeLink::type),
                 Codec.STRING.fieldOf("field").forGetter(RecipeLink::field),
                 Codec.STRING.optionalFieldOf("result_field").forGetter(RecipeLink::resultField),
                 Codec.BOOL.optionalFieldOf("multiple", false).forGetter(RecipeLink::multiple)
@@ -92,14 +94,15 @@ public record RitualProfile(Mode mode, BlockFilter core, List<ContainerGroup> gr
         ).apply(instance, Activation::new));
     }
 
-    public record Collect(boolean core, boolean leftovers, int itemEntityRadius, Optional<ContainerGroup> containers) {
-        public static final Collect DEFAULT = new Collect(true, true, 0, Optional.empty());
+    public record Collect(boolean core, boolean leftovers, int itemEntityRadius, Optional<ContainerGroup> containers, int recoveryTime) {
+        public static final Collect DEFAULT = new Collect(true, true, 0, Optional.empty(), 60);
 
         public static final Codec<Collect> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.BOOL.optionalFieldOf("core", true).forGetter(Collect::core),
                 Codec.BOOL.optionalFieldOf("leftovers", true).forGetter(Collect::leftovers),
                 Codec.intRange(0, 16).optionalFieldOf("item_entity_radius", 0).forGetter(Collect::itemEntityRadius),
-                ContainerGroup.CODEC.optionalFieldOf("containers").forGetter(Collect::containers)
+                ContainerGroup.CODEC.optionalFieldOf("containers").forGetter(Collect::containers),
+                Codec.intRange(0, 72000).optionalFieldOf("recovery_time", 60).forGetter(Collect::recoveryTime)
         ).apply(instance, Collect::new));
     }
 
@@ -140,6 +143,7 @@ public record RitualProfile(Mode mode, BlockFilter core, List<ContainerGroup> gr
 
     public enum ActivationType {
         USE_ITEM,
+        DROP_ITEM,
         REDSTONE
     }
 

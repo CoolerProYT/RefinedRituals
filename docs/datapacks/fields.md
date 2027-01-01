@@ -49,6 +49,8 @@ A list of pedestal groups. They are filled in order, before the core.
 | `access` | `handler` | `handler`, `click`, or `menu` for a slot on the block's screen |
 | `simulate` | `true` | Set to `false` if the core only takes its item after the pedestals are filled |
 | `fluids` | none | Fluid ids or `#tags` that patterns can use |
+| `whole_stack` | `false` | Put all of the chosen item in the core, not only one |
+| `extra_items` | | More items that go in the core, next to the chosen one. Only works with `handler` |
 
 `select` can be one of these:
 
@@ -74,9 +76,11 @@ The fluid is pumped into the core until the craft is done, and the rest goes bac
 
 ## activations
 
-A list of things to do once the items are in. There are two types.
+A list of things to do once the items are in. There are three types.
 
 `{ "type": "redstone" }` gives a redstone signal while the craft runs. The assembler has to be right next to the core for this.
+
+`{ "type": "drop_item" }` drops an item on top of the core. It uses `item`, `source`, the conditions and the `delay` from the table below.
 
 `{ "type": "use_item" }` right-clicks the core with a fake player:
 
@@ -107,6 +111,7 @@ For `click` you can use:
 | `containers` | | Take it from other blocks. Written like one of the `groups` |
 | `item_entity_radius` | `0` | Pick up dropped items this far around the core, up to 16 blocks |
 | `leftovers` | `true` | Empty the pedestals after the craft |
+| `recovery_time` | `60` | How many ticks to look for dropped items after a craft was cancelled. Only used with `item_entity_radius` |
 
 ## transform
 

@@ -2,14 +2,13 @@ package com.coolerpromc.refinedrituals.util;
 
 import com.coolerpromc.refinedrituals.compat.neovitae.AltarBasin;
 import com.coolerpromc.refinedrituals.config.ServerConfig;
+import com.refinedmods.refinedstorage.common.support.resource.FluidResource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
-import org.jspecify.annotations.Nullable;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import org.jetbrains.annotations.Nullable;
 
 public class CoreFluidHelper {
     private static final int PAUSE_MARGIN = 20;
@@ -21,15 +20,11 @@ public class CoreFluidHelper {
             return altarBasin.refinedrituals$fill(fillAmount);
         }
 
-        ResourceHandler<FluidResource> handler = getHandler(level, pos);
-        if (handler == null) {
+        IFluidHandler handler = getHandler(level, pos);
+        if (handler == null || fillAmount <= 0) {
             return 0;
         }
-        try (Transaction transaction = Transaction.openRoot()) {
-            int filled = handler.insert(fluid, fillAmount, transaction);
-            transaction.commit();
-            return filled;
-        }
+        return handler.fill(ResourceHelper.toFluidStack(fluid, fillAmount), IFluidHandler.FluidAction.EXECUTE);
     }
 
     public static long takeBack(ServerLevel level, BlockPos pos, FluidResource fluid, long filledAmount) {
@@ -38,19 +33,15 @@ public class CoreFluidHelper {
             return altarBasin.refinedrituals$drain(amount - altarBasin.refinedrituals$getUsedAmount());
         }
 
-        ResourceHandler<FluidResource> handler = getHandler(level, pos);
-        if (handler == null) {
+        IFluidHandler handler = getHandler(level, pos);
+        if (handler == null || amount <= 0) {
             return 0;
         }
-        try (Transaction transaction = Transaction.openRoot()) {
-            int drained = handler.extract(fluid, amount, transaction);
-            transaction.commit();
-            return drained;
-        }
+        return handler.drain(ResourceHelper.toFluidStack(fluid, amount), IFluidHandler.FluidAction.EXECUTE).getAmount();
     }
 
-    private static @Nullable ResourceHandler<FluidResource> getHandler(ServerLevel level, BlockPos pos) {
-        ResourceHandler<FluidResource> handler = level.getCapability(Capabilities.Fluid.BLOCK, pos, null);
-        return handler != null ? handler : level.getCapability(Capabilities.Fluid.BLOCK, pos, Direction.UP);
+    private static @Nullable IFluidHandler getHandler(ServerLevel level, BlockPos pos) {
+        IFluidHandler handler = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, null);
+        return handler != null ? handler : level.getCapability(Capabilities.FluidHandler.BLOCK, pos, Direction.UP);
     }
 }

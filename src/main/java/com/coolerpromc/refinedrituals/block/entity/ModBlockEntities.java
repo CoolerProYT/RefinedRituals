@@ -14,7 +14,7 @@ public class ModBlockEntities {
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, RefinedRituals.MODID);
 
     public static final Supplier<BlockEntityType<RitualAssemblerBlockEntity>> RITUAL_ASSEMBLER_BE = BLOCK_ENTITIES.register("ritual_assembler",
-            () -> new BlockEntityType<>(RitualAssemblerBlockEntity::new, ModBlocks.RITUAL_ASSEMBLER.get()));
+            () -> BlockEntityType.Builder.of(RitualAssemblerBlockEntity::new, ModBlocks.RITUAL_ASSEMBLER.get()).build(null));
 
     public static void register(IEventBus eventBus) {
         BLOCK_ENTITIES.register(eventBus);

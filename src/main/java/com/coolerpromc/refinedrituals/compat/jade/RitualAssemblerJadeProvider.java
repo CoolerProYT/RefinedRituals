@@ -8,14 +8,14 @@ import com.refinedmods.refinedstorage.common.support.resource.FluidResource;
 import com.refinedmods.refinedstorage.common.support.resource.ItemResource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 import snownee.jade.api.theme.IThemeHelper;
-import snownee.jade.api.ui.JadeUI;
+import snownee.jade.api.ui.IElementHelper;
 
 import java.util.Optional;
 
@@ -51,9 +51,9 @@ public enum RitualAssemblerJadeProvider implements IBlockComponentProvider {
             for (int i = 0; i < status.outputs().size(); i++) {
                 ResourceAmount output = status.outputs().get(i);
                 if (i == 0) {
-                    tooltip.add(JadeUI.smallItem(getIcon(output)));
+                    tooltip.add(IElementHelper.get().smallItem(getIcon(output)));
                 } else {
-                    tooltip.append(JadeUI.smallItem(getIcon(output)));
+                    tooltip.append(IElementHelper.get().smallItem(getIcon(output)));
                 }
                 tooltip.append(getDisplayText(output));
             }
@@ -74,7 +74,7 @@ public enum RitualAssemblerJadeProvider implements IBlockComponentProvider {
     }
 
     @Override
-    public Identifier getUid() {
+    public ResourceLocation getUid() {
         return RitualAssemblerJadeDataProvider.UID;
     }
 }

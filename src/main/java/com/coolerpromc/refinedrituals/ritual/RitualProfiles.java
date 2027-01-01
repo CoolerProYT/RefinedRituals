@@ -6,7 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -14,9 +14,9 @@ import java.util.List;
 import java.util.Optional;
 
 public class RitualProfiles {
-    public static Optional<RitualProfile> get(ServerLevel level, Identifier id) {
+    public static Optional<RitualProfile> get(ServerLevel level, ResourceLocation id) {
         for (Holder.Reference<RitualProfile> holder : getProfiles(level)) {
-            if (holder.key().identifier().equals(id)) {
+            if (holder.key().location().equals(id)) {
                 return Optional.of(holder.value());
             }
         }
@@ -41,7 +41,7 @@ public class RitualProfiles {
         for (Holder.Reference<RitualProfile> holder : getProfiles(level)) {
             RitualProfile profile = holder.value();
             if (profile.core().matchesBlock(state) && (match == null || profile.priority() > match.profile().priority())) {
-                match = new Match(holder.key().identifier(), profile);
+                match = new Match(holder.key().location(), profile);
             }
         }
         return Optional.ofNullable(match);
@@ -66,10 +66,10 @@ public class RitualProfiles {
     }
 
     private static List<Holder.Reference<RitualProfile>> getProfiles(ServerLevel level) {
-        Registry<RitualProfile> registry = level.registryAccess().lookupOrThrow(ModRegistries.RITUAL_PROFILE_KEY);
-        return registry.listElements().toList();
+        Registry<RitualProfile> registry = level.registryAccess().registryOrThrow(ModRegistries.RITUAL_PROFILE_KEY);
+        return registry.holders().toList();
     }
 
-    public record Match(Identifier id, RitualProfile profile) {
+    public record Match(ResourceLocation id, RitualProfile profile) {
     }
 }

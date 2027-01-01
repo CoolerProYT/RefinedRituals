@@ -3,7 +3,7 @@
 Refined Rituals is an addon for Refined Storage. It lets your network autocraft things that normally need an
 altar or a ritual from another mod.
 
-You need Minecraft 26.1.2 with NeoForge, Refined Storage 3.6.0 or newer, and Java 25. The mod id is `refinedrituals` and the
+You need Minecraft 1.21.1 with NeoForge, Refined Storage 2.0.0 or newer, and Java 21. The mod id is `refinedrituals` and the
 license is MIT.
 
 ## How to use it
@@ -58,8 +58,13 @@ network.
 | Powah | Energizing Orb |
 | Forbidden & Arcanus | Hephaestus Forge |
 | Roots Classic | Casting Altar |
+| Ars Nouveau | Enchanting Apparatus, Imbuement Chamber |
+| Draconic Evolution | Fusion Crafting Core |
+| Actually Additions | Empowerer |
+| Malum | Spirit Altar |
+| Nature's Aura | Natural Altar, Offering Table |
 
-All of these are optional. Powah only has alpha builds for 26.1 right now.
+All of these are optional.
 
 ### Mystical Agriculture
 
@@ -80,8 +85,8 @@ be automated. Some rituals are slow, so the assembler waits up to 10 minutes. If
 The altar only holds one item, so make one item per pattern.
 
 Add the Essentia Vitae as a second input and the assembler fills the altar from your network. 1 EV in JEI is 1 mB, so Sands
-of Vitae needs 250 mB. JEI's + button adds the right amount for you. Big recipes that don't fit in the altar are fine, it
-keeps topping up. Whatever it didn't pour in goes back to the network.
+of Vitae needs 250 mB. The + button in JEI or EMI adds the right amount for you. Big recipes that don't fit in the altar are
+fine, it keeps topping up. Whatever it didn't pour in goes back to the network.
 
 If you leave the fluid out, you have to fill the altar yourself. The craft waits up to 5 minutes for it.
 
@@ -120,10 +125,10 @@ Keep a Blacksmith Gavel in your network. Each ritual costs it 50 durability, the
 
 When the forge is low on an essence, the assembler refills it from your network, but only as much as the ritual needs. It
 uses things like Aureal Bottles, souls and Experience Bottles. For blood you need filled Blood Test Tubes, and you get the
-tubes back. It won't use Ecto Blasters or Enchanted Souls. If you want to change that, edit the
+tubes back. It won't use Enchanted Souls or anything enchanted. If you want to protect more items, add them to the
 `refinedrituals:not_used_as_essence` item tag.
 
-The forge still needs the right tier and enhancers. If you cancel a ritual that's already running, you get the items back
+The forge still needs its floor, the right tier and the enhancers. If you cancel a ritual that's already running, you get the items back
 but the essences are gone. Upgrading the forge itself can't be automated.
 
 ### Roots Classic
@@ -136,6 +141,44 @@ the same bonus as the output.
 
 Rituals that don't give an item, and the Imbuer ritual, aren't supported.
 
+### Ars Nouveau
+
+For the Enchanting Apparatus, put the pedestals within 3 blocks and a Source Jar within 10. If there isn't enough Source, the
+assembler waits for it before it starts. If you cancel, the items come back but the Source is gone. Enchanting and armor
+upgrades work too, as long as the output of the pattern is exactly the item you get.
+
+For the Imbuement Chamber, only the item that goes into the chamber belongs in the pattern. Put the other items on pedestals
+right next to it yourself. They aren't used up and the assembler leaves them there. Use one chamber for each set of pedestal
+items. A Source Jar within 2 blocks makes it a lot faster.
+
+If you store Source in your network with Refined Types, the assembler uses that for both altars and you don't need jars.
+
+### Draconic Evolution
+
+Build the fusion crafting setup as usual and link the core. The assembler only uses injectors that point at the core, best
+ones first, and starts the craft for you. If nothing else powers the injectors, your network does, the same way as for Powah.
+Big recipes need far more than a Controller holds, so store FE with Refined Types for those.
+
+Use fresh gear for tool and armor upgrades. Enchantments or modules can make the result different from your pattern.
+
+### Actually Additions
+
+Put the four Display Stands exactly 3 blocks from the Empowerer. If nothing else powers them, your network does, the same way
+as for Powah.
+
+### Malum
+
+Put Item Pedestals or Item Stands within 4 blocks of the Spirit Altar, one for each extra item. The spirits go in the pattern
+too and come from your network.
+
+### Nature's Aura
+
+The Natural Altar holds one item, so make one item per pattern. Catalysts stay on the altar structure and don't go in the
+pattern.
+
+For the Offering Table, put the offering and the Spirit of Calling in one pattern. The result falls from the sky, so don't
+build anything over the table. The Ritual of the Forest isn't supported.
+
 ## Config
 
 The file is `config/refinedrituals-server.toml`.
@@ -147,6 +190,8 @@ The file is `config/refinedrituals-server.toml`.
 | `pollInterval` | 5 | Ticks between checks on a running craft |
 | `timeoutMultiplier` | 1.0 | Makes the assembler wait longer or shorter before it gives up |
 | `orbPowerRate` | 1000 | FE per tick the network gives to an Energizing Orb, 0 turns it off |
+| `injectorPowerRate` | 100000 | FE per tick the network gives to all Draconic Evolution injectors of a craft, 0 turns it off |
+| `standPowerRate` | 1000 | FE per tick the network gives to all Display Stands of an Empowerer, 0 turns it off |
 | `disabledMods` | empty | Mods the assembler should ignore |
 
 To turn off a mod, add its id: `disabledMods = ["occultism", "neovitae"]`. Crafts that are already running will still
@@ -209,8 +254,11 @@ The "core" is the main block, usually the altar. Here is what you can set:
   - `fluids`: fluid ids or `#tags` the pattern can use as input. They are pumped into the core until the craft is done, and
     the rest goes back to the network. With `world_transform`, they are placed as source blocks next to the core, 1000 mB
     each, and the pattern can have fluid outputs too.
+  - `whole_stack`: set this to `true` to put all of the chosen item in the core, not only one.
+  - `extra_items`: more items that go in the core, like the spirits for Malum's altar. Only works with `handler`.
 - `activations`: how to start the craft once the items are in.
   - `{"type": "redstone"}` gives a redstone signal while the craft runs. The assembler has to be next to the core for this.
+  - `{"type": "drop_item", ...}` drops `item` on top of the core.
   - `{"type": "use_item", ...}` right-clicks the core with a fake player.
     - `item` is what to click with.
     - `source` is where it comes from: `virtual` (free, never used up), `inputs` (from the pattern) or `network` (from the
@@ -219,7 +267,8 @@ The "core" is the main block, usually the altar. Here is what you can set:
     - `when_state` and `when_data` only allow the click when the core has certain block states or data.
     - `delay` waits some ticks first. `repeat` clicks again every `interval` ticks.
 - `collect`: where the result shows up. Use `core`, `containers` (another group of blocks), `item_entity_radius` (picks up
-  dropped items) and `leftovers` (empties the pedestals after the craft).
+  dropped items), `leftovers` (empties the pedestals after the craft) and `recovery_time` (how long to look for dropped items
+  after a cancel).
 - `transform`: only for `world_transform`. It has `faces`, `harvest` (`auto`, `block_item` or `drops`), `require_core_state`
   and `tool`. The tool is taken from the network and loses durability when a block has to be mined. Leave it out to mine
   for free.
@@ -244,7 +293,7 @@ backpack. The item you get back can have the data from the pattern instead of it
 ./gradlew build
 ```
 
-You need JDK 25. The jar will be in `build/libs/`.
+You need JDK 21. The jar will be in `build/libs/`.
 
 Run `./gradlew runClient` to start a test client. It already loads all the supported mods, Refined Types, Cable Tiers
 and ExtraStorage. To test another mod, add it to `localRuntime` in `build.gradle`.

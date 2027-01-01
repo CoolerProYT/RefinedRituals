@@ -1,17 +1,16 @@
 package com.coolerpromc.refinedrituals.block.entity.custom;
 
-import com.coolerpromc.refinedrituals.block.ModBlocks;
 import com.coolerpromc.refinedrituals.block.custom.RitualAssemblerBlock;
 import com.coolerpromc.refinedrituals.block.entity.ModBlockEntities;
 import com.coolerpromc.refinedrituals.compat.refinedtypes.RefinedTypesCompat;
 import com.coolerpromc.refinedrituals.config.ServerConfig;
 import com.coolerpromc.refinedrituals.core.AssemblerStatus;
-import com.coolerpromc.refinedrituals.network.node.ModNetworkNodeTypes;
 import com.coolerpromc.refinedrituals.ritual.FluidAmount;
 import com.coolerpromc.refinedrituals.ritual.NetworkAccess;
 import com.coolerpromc.refinedrituals.ritual.RitualJob;
 import com.coolerpromc.refinedrituals.ritual.RitualProfiles;
 import com.coolerpromc.refinedrituals.util.ItemHelper;
+import com.coolerpromc.refinedrituals.util.NbtHelper;
 import com.coolerpromc.refinedrituals.util.PatternPushHelper;
 import com.coolerpromc.refinedrituals.util.ResourceHelper;
 import com.mojang.serialization.Codec;
@@ -21,7 +20,7 @@ import com.refinedmods.refinedstorage.api.autocrafting.task.ExternalPatternSink;
 import com.refinedmods.refinedstorage.api.core.Action;
 import com.refinedmods.refinedstorage.api.network.Network;
 import com.refinedmods.refinedstorage.api.network.energy.EnergyNetworkComponent;
-import com.refinedmods.refinedstorage.api.network.impl.node.ConfigurableEnergyNetworkNode;
+import com.refinedmods.refinedstorage.api.network.impl.node.SimpleNetworkNode;
 import com.refinedmods.refinedstorage.api.network.storage.StorageNetworkComponent;
 import com.refinedmods.refinedstorage.api.resource.ResourceAmount;
 import com.refinedmods.refinedstorage.api.storage.Actor;
@@ -30,6 +29,8 @@ import com.refinedmods.refinedstorage.common.api.support.network.InWorldNetworkN
 import com.refinedmods.refinedstorage.common.support.resource.ItemResource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Nameable;
@@ -37,10 +38,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.fml.ModList;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -48,7 +47,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
 
-public class RitualAssemblerBlockEntity extends AbstractNetworkNodeContainerBlockEntity<ConfigurableEnergyNetworkNode> implements Nameable {
+public class RitualAssemblerBlockEntity extends AbstractNetworkNodeContainerBlockEntity<SimpleNetworkNode> implements Nameable {
     private static final Codec<List<FluidAmount>> FLUIDS_CODEC = FluidAmount.CODEC.listOf();
     private static final Actor ACTOR = () -> "Ritual Assembler";
     private static final boolean REFINED_TYPES_LOADED = ModList.get().isLoaded("refinedtypes");
@@ -74,7 +73,7 @@ public class RitualAssemblerBlockEntity extends AbstractNetworkNodeContainerBloc
     private @Nullable Pattern refusedPattern;
 
     public RitualAssemblerBlockEntity(BlockPos pos, BlockState blockState) {
-        super(ModBlockEntities.RITUAL_ASSEMBLER_BE.get(), pos, blockState, new ConfigurableEnergyNetworkNode(ModNetworkNodeTypes.RITUAL_ASSEMBLER, 0));
+        super(ModBlockEntities.RITUAL_ASSEMBLER_BE.get(), pos, blockState, new SimpleNetworkNode(0));
     }
 
     public void tick(Level level, BlockPos pos, BlockState state) {
@@ -88,7 +87,7 @@ public class RitualAssemblerBlockEntity extends AbstractNetworkNodeContainerBloc
         }
 
         if (this.currentJob != null) {
-            this.currentJob.supplyPower(serverLevel, createNetworkAccess(serverLevel));
+            this.currentJob.supplyPower(serverLevel, createNetworkAccess(serverLevel, this.autocrafterSide));
         }
 
         int pollInterval = ServerConfig.CONFIG.pollInterval.get();
@@ -97,7 +96,7 @@ public class RitualAssemblerBlockEntity extends AbstractNetworkNodeContainerBloc
         this.pollTicks = 0;
 
         if (this.currentJob != null) {
-            this.currentJob.tick(serverLevel, pollInterval, createNetworkAccess(serverLevel), this.outputBuffer);
+            this.currentJob.tick(serverLevel, pollInterval, createNetworkAccess(serverLevel, this.autocrafterSide), this.outputBuffer);
             collectFluids(this.currentJob);
             clearFinishedJob();
             setChanged();
@@ -110,7 +109,7 @@ public class RitualAssemblerBlockEntity extends AbstractNetworkNodeContainerBloc
         updateWorkingState(serverLevel);
     }
 
-    public ExternalPatternSink.Result prepareJob(ServerLevel level, Collection<ResourceAmount> resources) {
+    public ExternalPatternSink.Result prepareJob(ServerLevel level, Collection<ResourceAmount> resources, Direction autocrafterSide) {
         Pattern pattern = PatternPushHelper.getCurrentPattern();
         if (!isIdle()) {
             return ExternalPatternSink.Result.LOCKED;
@@ -133,7 +132,7 @@ public class RitualAssemblerBlockEntity extends AbstractNetworkNodeContainerBloc
             return ExternalPatternSink.Result.REJECTED;
         }
 
-        RitualJob job = RitualJob.start(level, corePos, match.get(), pattern.layout().outputs(), resources);
+        RitualJob job = RitualJob.start(level, corePos, match.get(), pattern.layout().outputs(), resources, createNetworkAccess(level, autocrafterSide));
         if (job == null) {
             this.lastRefusedTime = level.getGameTime();
             this.refusedPattern = pattern;
@@ -203,23 +202,37 @@ public class RitualAssemblerBlockEntity extends AbstractNetworkNodeContainerBloc
         return this.detectedCore;
     }
 
-    private NetworkAccess createNetworkAccess(ServerLevel level) {
+    private NetworkAccess createNetworkAccess(ServerLevel level, @Nullable Direction side) {
         return new NetworkAccess() {
             @Override
             public ItemStack extract(Predicate<ItemStack> filter) {
-                return extractFromNetwork(level, filter);
+                return extractFromNetwork(level, side, filter);
             }
 
             @Override
             public boolean contains(Predicate<ItemStack> filter) {
-                Network network = findNetwork(level);
+                Network network = findNetwork(level, side);
                 return network != null && findInNetwork(network.getComponent(StorageNetworkComponent.class), filter) != null;
             }
 
             @Override
             public long extractEnergy(long amount) {
-                Network network = findNetwork(level);
+                Network network = findNetwork(level, side);
                 return network == null ? 0 : extractEnergyFromNetwork(network, amount);
+            }
+
+            @Override
+            public long extractSource(long amount, boolean simulate) {
+                Network network = REFINED_TYPES_LOADED ? findNetwork(level, side) : null;
+                return network == null ? 0 : RefinedTypesCompat.extractSource(network.getComponent(StorageNetworkComponent.class), amount, simulate, ACTOR);
+            }
+
+            @Override
+            public void insertSource(long amount) {
+                Network network = REFINED_TYPES_LOADED ? findNetwork(level, side) : null;
+                if (network != null) {
+                    RefinedTypesCompat.insertSource(network.getComponent(StorageNetworkComponent.class), amount, ACTOR);
+                }
             }
         };
     }
@@ -236,9 +249,9 @@ public class RitualAssemblerBlockEntity extends AbstractNetworkNodeContainerBloc
         return networkEnergy <= 0 ? energy : energy + energyComponent.extract(networkEnergy);
     }
 
-    private @Nullable Network findNetwork(ServerLevel level) {
-        if (this.autocrafterSide != null) {
-            BlockPos autocrafterPos = this.worldPosition.relative(this.autocrafterSide);
+    private @Nullable Network findNetwork(ServerLevel level, @Nullable Direction side) {
+        if (side != null) {
+            BlockPos autocrafterPos = this.worldPosition.relative(side);
             if (level.isLoaded(autocrafterPos) && level.getBlockEntity(autocrafterPos) instanceof AbstractNetworkNodeContainerBlockEntity<?> autocrafter) {
                 for (InWorldNetworkNodeContainer container : autocrafter.getContainerProvider().getContainers()) {
                     Network network = container.getNode().getNetwork();
@@ -258,8 +271,8 @@ public class RitualAssemblerBlockEntity extends AbstractNetworkNodeContainerBloc
         }
     }
 
-    private ItemStack extractFromNetwork(ServerLevel level, Predicate<ItemStack> filter) {
-        Network network = findNetwork(level);
+    private ItemStack extractFromNetwork(ServerLevel level, @Nullable Direction side, Predicate<ItemStack> filter) {
+        Network network = findNetwork(level, side);
         if (network == null) {
             return ItemStack.EMPTY;
         }
@@ -288,7 +301,7 @@ public class RitualAssemblerBlockEntity extends AbstractNetworkNodeContainerBloc
     private void returnOutputs(ServerLevel level) {
         if (this.outputBuffer.isEmpty()) return;
 
-        Network network = findNetwork(level);
+        Network network = findNetwork(level, this.autocrafterSide);
         if (network == null) return;
 
         StorageNetworkComponent storage = network.getComponent(StorageNetworkComponent.class);
@@ -310,13 +323,13 @@ public class RitualAssemblerBlockEntity extends AbstractNetworkNodeContainerBloc
     private void returnFluids(ServerLevel level) {
         if (this.fluidBuffer.isEmpty()) return;
 
-        Network network = findNetwork(level);
+        Network network = findNetwork(level, this.autocrafterSide);
         if (network == null) return;
 
         StorageNetworkComponent storage = network.getComponent(StorageNetworkComponent.class);
         List<FluidAmount> remainingFluids = new ArrayList<>();
         for (FluidAmount fluid : this.fluidBuffer) {
-            long inserted = storage.insert(ResourceHelper.toNetworkFluid(fluid.fluid()), fluid.amount(), Action.EXECUTE, ACTOR);
+            long inserted = storage.insert(fluid.fluid(), fluid.amount(), Action.EXECUTE, ACTOR);
             if (inserted < fluid.amount()) {
                 remainingFluids.add(new FluidAmount(fluid.fluid(), fluid.amount() - inserted));
             }
@@ -433,9 +446,7 @@ public class RitualAssemblerBlockEntity extends AbstractNetworkNodeContainerBloc
         return this.emitting;
     }
 
-    @Override
-    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
-        super.preRemoveSideEffects(pos, state);
+    public void onBroken() {
         if (this.level instanceof ServerLevel serverLevel) {
             if (this.currentJob != null) {
                 this.currentJob.cancel(serverLevel, this.outputBuffer);
@@ -446,35 +457,41 @@ public class RitualAssemblerBlockEntity extends AbstractNetworkNodeContainerBloc
             returnFluids(serverLevel);
             this.fluidBuffer.clear();
             for (ItemStack stack : this.outputBuffer) {
-                Block.popResource(serverLevel, pos, stack);
+                Block.popResource(serverLevel, this.worldPosition, stack);
             }
             this.outputBuffer.clear();
         }
     }
 
     @Override
-    protected void saveAdditional(ValueOutput output) {
-        super.saveAdditional(output);
-        output.storeNullable("linked_core", BlockPos.CODEC, this.linkedCore);
-        output.storeNullable("autocrafter_side", Direction.CODEC, this.autocrafterSide);
-        output.store("output_buffer", ItemHelper.STACKS_CODEC, this.outputBuffer);
-        output.store("fluid_buffer", FLUIDS_CODEC, this.fluidBuffer);
-        output.putBoolean("emitting", this.emitting);
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        if (this.linkedCore != null) {
+            NbtHelper.store(tag, registries, "linked_core", BlockPos.CODEC, this.linkedCore);
+        }
+        if (this.autocrafterSide != null) {
+            NbtHelper.store(tag, registries, "autocrafter_side", Direction.CODEC, this.autocrafterSide);
+        }
+        NbtHelper.store(tag, registries, "output_buffer", ItemHelper.STACKS_CODEC, this.outputBuffer);
+        NbtHelper.store(tag, registries, "fluid_buffer", FLUIDS_CODEC, this.fluidBuffer);
+        tag.putBoolean("emitting", this.emitting);
         if (this.currentJob != null) {
-            this.currentJob.save(output.child("job"));
+            CompoundTag jobTag = new CompoundTag();
+            this.currentJob.save(jobTag, registries);
+            tag.put("job", jobTag);
         }
     }
 
     @Override
-    protected void loadAdditional(ValueInput input) {
-        super.loadAdditional(input);
-        this.linkedCore = input.read("linked_core", BlockPos.CODEC).orElse(null);
-        this.autocrafterSide = input.read("autocrafter_side", Direction.CODEC).orElse(null);
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        this.linkedCore = NbtHelper.read(tag, registries, "linked_core", BlockPos.CODEC).orElse(null);
+        this.autocrafterSide = NbtHelper.read(tag, registries, "autocrafter_side", Direction.CODEC).orElse(null);
         this.outputBuffer.clear();
-        this.outputBuffer.addAll(ItemHelper.copyStacks(input.read("output_buffer", ItemHelper.STACKS_CODEC).orElse(List.of())));
+        this.outputBuffer.addAll(ItemHelper.copyStacks(NbtHelper.read(tag, registries, "output_buffer", ItemHelper.STACKS_CODEC).orElse(List.of())));
         this.fluidBuffer.clear();
-        input.read("fluid_buffer", FLUIDS_CODEC).ifPresent(this.fluidBuffer::addAll);
-        this.emitting = input.getBooleanOr("emitting", false);
-        this.currentJob = input.child("job").flatMap(RitualJob::load).orElse(null);
+        NbtHelper.read(tag, registries, "fluid_buffer", FLUIDS_CODEC).ifPresent(this.fluidBuffer::addAll);
+        this.emitting = tag.getBoolean("emitting");
+        this.currentJob = tag.contains("job") ? RitualJob.load(tag.getCompound("job"), registries).orElse(null) : null;
     }
 }

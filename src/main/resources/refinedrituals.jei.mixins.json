@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "com.coolerpromc.refinedrituals.mixin.jei",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "client.PatternGridTransferHandlerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -6,7 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -20,7 +20,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -56,8 +56,8 @@ public class FakePlayerHelper {
                 case ITEM -> stack.useOn(new UseOnContext(fakePlayer, hand, hitResult));
                 case BLOCK -> {
                     BlockState state = level.getBlockState(pos);
-                    InteractionResult result = state.useItemOn(stack, level, fakePlayer, hand, hitResult);
-                    if (result instanceof InteractionResult.TryEmptyHandInteraction) {
+                    ItemInteractionResult result = state.useItemOn(stack, level, fakePlayer, hand, hitResult);
+                    if (result == ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION) {
                         state.useWithoutItem(level, fakePlayer, hitResult);
                     }
                 }

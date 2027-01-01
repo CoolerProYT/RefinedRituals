@@ -1,9 +1,9 @@
 {
   "required": true,
-  "package": "com.coolerpromc.refinedrituals.mixin.neovitae",
+  "package": "com.coolerpromc.refinedrituals.mixin.emi",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "client.PatternGridTransferHandlerMixin"
+    "client.PatternGridEmiRecipeHandlerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

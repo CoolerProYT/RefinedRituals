@@ -2,7 +2,7 @@ package com.coolerpromc.refinedrituals.util;
 
 import com.coolerpromc.refinedrituals.block.entity.custom.RitualAssemblerBlockEntity;
 import com.refinedmods.refinedstorage.api.autocrafting.Pattern;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 public class PatternPushHelper {
     private static @Nullable Pattern currentPattern;

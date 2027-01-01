@@ -7,6 +7,8 @@ const DESCRIPTIONS: Record<string, string> = {
   pollInterval: 'How often the assembler checks a running craft, in ticks. A higher number is easier on the server.',
   timeoutMultiplier: 'Makes the assembler wait longer before it gives up. 2 means twice as long.',
   orbPowerRate: 'How much FE per tick your network gives to an Energizing Orb. 0 turns this off.',
+  injectorPowerRate: 'How much FE per tick your network gives to all Draconic Evolution injectors of a craft together. 0 turns this off.',
+  standPowerRate: 'How much FE per tick your network gives to all Display Stands of an Empowerer together. 0 turns this off.',
   disabledMods: 'Mods the assembler should ignore.',
 }
 </script>

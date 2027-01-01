@@ -5,7 +5,18 @@
       "modid": "forbidden_arcanus"
     }
   ],
-  "core": "forbidden_arcanus:hephaestus_forge",
+  "core": {
+    "blocks": [
+      "forbidden_arcanus:hephaestus_forge_tier_1",
+      "forbidden_arcanus:hephaestus_forge_tier_2",
+      "forbidden_arcanus:hephaestus_forge_tier_3",
+      "forbidden_arcanus:hephaestus_forge_tier_4",
+      "forbidden_arcanus:hephaestus_forge_tier_5"
+    ],
+    "state": {
+      "activated": "true"
+    }
+  },
   "groups": [
     {
       "blocks": "#forbidden_arcanus:pedestals",

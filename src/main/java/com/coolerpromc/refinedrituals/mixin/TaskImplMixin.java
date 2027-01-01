@@ -20,7 +20,7 @@ public class TaskImplMixin {
     @Final
     private Map<Pattern, ?> patterns;
 
-    @ModifyVariable(method = {"beforeInsert", "afterInsert"}, at = @At("HEAD"), argsOnly = true, name = "insertedResource")
+    @ModifyVariable(method = {"beforeInsert", "afterInsert"}, at = @At("HEAD"), argsOnly = true)
     private ResourceKey refinedrituals$findExpectedResource(ResourceKey resource) {
         List<MutableResourceList> expectedOutputs = this.patterns.values().stream()
                 .filter(ExternalTaskPatternAccessor.class::isInstance)
