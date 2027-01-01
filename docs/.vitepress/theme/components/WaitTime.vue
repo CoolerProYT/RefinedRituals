@@ -4,4 +4,4 @@ import { data, duration } from '../refinedrituals'
 defineProps<{ mod: string }>()
 </script>
 
-<template>{{ duration(data.timeouts[mod]) }}</template>
+<template>{{ duration(data.mods[mod].timeout) }}</template>

@@ -1,0 +1,31 @@
+[
+  {
+    "minecraft": "1.21.1",
+    "refinedstorage": "2.0.0",
+    "timeouts": {
+      "actuallyadditions": 6000,
+      "ars_nouveau": 12000,
+      "draconicevolution": 36000,
+      "extendedcrafting": 12000,
+      "forbidden_arcanus": 6000,
+      "justdirethings": 36000,
+      "malum": 3000,
+      "mysticalagriculture": 600,
+      "naturesaura": 6000,
+      "neovitae": 6000,
+      "occultism": 12000,
+      "powah": 36000,
+      "rootsclassic": 1200
+    },
+    "config": [
+      {"name": "autoDetectRadius", "default": "8", "range": "1 to 16"},
+      {"name": "maxLinkDistance", "default": "24", "range": "1 to 64"},
+      {"name": "pollInterval", "default": "5", "range": "1 to 40"},
+      {"name": "timeoutMultiplier", "default": "1.0", "range": "0.1 to 100.0"},
+      {"name": "orbPowerRate", "default": "1000", "range": "0 to 1000000"},
+      {"name": "injectorPowerRate", "default": "100000", "range": "0 to 100000000"},
+      {"name": "standPowerRate", "default": "1000", "range": "0 to 1000000"},
+      {"name": "disabledMods", "default": "[]", "range": ""}
+    ]
+  }
+]

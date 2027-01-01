@@ -1,5 +1,7 @@
 # Neo Vitae
 
+For Minecraft <Versions mod="neovitae" />
+
 The assembler can use the Ara Vitae, and it can fill the altar for you.
 
 ## Setup
@@ -8,7 +10,7 @@ Link the assembler to the Ara Vitae. That's all. The altar has to be the right t
 
 ## Patterns
 
-The altar holds one item, so make one item per pattern. Add the Essentia Vitae as a second input. JEI's + button does this for you.
+The altar holds one item, so make one item per pattern. Add the Essentia Vitae as a second input. The + button in JEI does this for you.
 
 JEI shows the cost as EV. 1 EV is 1 mB, so you can read it like this:
 

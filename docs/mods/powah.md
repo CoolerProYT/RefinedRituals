@@ -1,6 +1,8 @@
 # Powah
 
-The assembler puts the items in the Energizing Orb and takes the result out. Powah only has alpha builds for Minecraft 26.1 right now.
+For Minecraft <Versions mod="powah" />
+
+The assembler puts the items in the Energizing Orb and takes the result out. On 26.1.2, Powah only has alpha builds right now.
 
 ## Setup
 

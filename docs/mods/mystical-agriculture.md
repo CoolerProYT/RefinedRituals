@@ -1,5 +1,7 @@
 # Mystical Agriculture
 
+For Minecraft <Versions mod="mysticalagriculture" />
+
 The assembler can use the Infusion Altar and the Awakening Altar.
 
 ## Setup

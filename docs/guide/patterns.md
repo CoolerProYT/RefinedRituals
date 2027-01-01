@@ -6,7 +6,7 @@ Use the Pattern Grid and set it to processing patterns. The other pattern types 
 
 ## The easy way
 
-1. Open the Pattern Grid and look up the recipe in JEI. You need the Refined Storage JEI Integration for this.
+1. Open the Pattern Grid and look up the recipe in JEI. You need the Refined Storage JEI Integration for this. On 1.21.1 you can use EMI too, with the Refined Storage EMI Integration.
 2. Press the + button.
 3. Check that the items look right.
 4. Create the pattern and put it in your Autocrafter.
@@ -28,6 +28,8 @@ Don't double your patterns. Most altars can only do one craft at a time, so a pa
 ## Items that aren't used up
 
 Some recipes need an item but don't use it. Add it as an input and leave it out of the outputs. It comes back to your network when the craft is done.
+
+The [Imbuement Chamber](/mods/ars-nouveau#imbuement-chamber) works differently. You place those items on its pedestals yourself and leave them out of the pattern.
 
 ## Fluids
 

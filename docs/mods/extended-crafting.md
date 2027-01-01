@@ -1,5 +1,7 @@
 # Extended Crafting
 
+For Minecraft <Versions mod="extendedcrafting" />
+
 The assembler can use the Crafting Core with Pedestals, also called combination crafting.
 
 ## Recipes

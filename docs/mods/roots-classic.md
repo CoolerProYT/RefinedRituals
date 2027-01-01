@@ -1,5 +1,7 @@
 # Roots Classic
 
+For Minecraft <Versions mod="rootsclassic" />
+
 The assembler can run rituals on the Casting Altar.
 
 ## Setup

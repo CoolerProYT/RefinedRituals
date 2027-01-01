@@ -12,14 +12,21 @@ export interface ConfigOption {
   name: string
   default: string
   range: string
+  versions: string[]
+}
+
+export interface ModSupport {
+  timeout: number
+  versions: string[]
 }
 
 export const data = raw as unknown as {
   names: Record<string, string>
   icons: Record<string, string>
   recipes: Recipe[]
-  timeouts: Record<string, number>
+  mods: Record<string, ModSupport>
   config: ConfigOption[]
+  versions: { minecraft: string; refinedstorage: string }[]
 }
 
 const TAG_NAMES: Record<string, string> = {

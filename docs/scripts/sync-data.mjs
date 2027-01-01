@@ -18,9 +18,10 @@ for (const [key, value] of Object.entries(lang)) {
   if (match) names[`refinedrituals:${match[1]}`] = value
 }
 
+const ingredientId = (ingredient) => (typeof ingredient === 'string' ? ingredient : ingredient.tag ? `#${ingredient.tag}` : ingredient.item)
 const recipes = jsonFiles(join(data, 'recipe')).map((file) => {
   const json = readJson(join(data, 'recipe', file))
-  return { id: basename(file, '.json'), pattern: json.pattern, key: json.key, result: { id: json.result.id, count: json.result.count ?? 1 } }
+  return { id: basename(file, '.json'), pattern: json.pattern, key: Object.fromEntries(Object.entries(json.key).map(([symbol, ingredient]) => [symbol, ingredientId(ingredient)])), result: { id: json.result.id, count: json.result.count ?? 1 } }
 })
 
 const profiles = join(data, 'refinedrituals/ritual_profile')
@@ -36,6 +37,27 @@ const config = [...configSource.matchAll(/\.define\w*\("(\w+)",\s*([^,)]+)(?:,\s
   range: min && max ? `${min} to ${max}` : '',
 }))
 if (config.length < 6) throw new Error(`Only found ${config.length} config options in ServerConfig.java`)
+
+const properties = readFileSync(join(root, 'gradle.properties'), 'utf8')
+const property = (name) => properties.match(new RegExp(`^${name}=(.*)$`, 'm'))[1].trim()
+const current = { minecraft: property('minecraft_version'), refinedstorage: property('refinedstorage_version_range').match(/^\[([^,\]]+)/)[1], timeouts, config }
+const versions = [current, ...readJson(join(docs, 'versions.json')).filter((version) => version.minecraft !== current.minecraft)]
+versions.sort((a, b) => b.minecraft.localeCompare(a.minecraft, 'en', { numeric: true }))
+
+const mods = {}
+const options = {}
+for (const { minecraft, timeouts, config } of versions) {
+  for (const [mod, timeout] of Object.entries(timeouts)) {
+    mods[mod] ??= { timeout, versions: [] }
+    mods[mod].versions.push(minecraft)
+  }
+  for (const option of config) {
+    options[option.name] ??= { ...option, versions: [] }
+    options[option.name].versions.push(minecraft)
+  }
+}
+const allOptions = Object.values(options)
+allOptions.sort((a, b) => (a.name === 'disabledMods') - (b.name === 'disabledMods'))
 
 mkdirSync(join(docs, 'public/block'), { recursive: true })
 mkdirSync(join(docs, 'public/items'), { recursive: true })
@@ -79,5 +101,5 @@ for (const recipe of recipes) {
 }
 
 mkdirSync(join(docs, '.vitepress/data'), { recursive: true })
-writeFileSync(join(docs, '.vitepress/data/data.json'), JSON.stringify({ names, icons, recipes, timeouts, config }, null, 2))
-console.log(`Synced ${recipes.length} recipes, ${Object.keys(timeouts).length} mods and ${config.length} config options.`)
+writeFileSync(join(docs, '.vitepress/data/data.json'), JSON.stringify({ names, icons, recipes, mods, config: allOptions, versions: versions.map(({ minecraft, refinedstorage }) => ({ minecraft, refinedstorage })) }, null, 2))
+console.log(`Synced ${recipes.length} recipes, ${Object.keys(mods).length} mods and ${allOptions.length} config options for Minecraft ${versions.map((version) => version.minecraft).join(', ')}.`)

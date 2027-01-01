@@ -1,5 +1,7 @@
 # Just Dire Things
 
+For Minecraft <Versions mod="justdirethings" />
+
 The assembler places blocks against the goo, waits until they change, and collects them.
 
 ![Goo converting Unstable Portal Fluid on all six sides](/pictures/goo.png)

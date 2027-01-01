@@ -2,7 +2,13 @@
 
 Refined Rituals lets Refined Storage craft things that normally need an altar or a ritual. You request the item in your Grid, and the Ritual Assembler puts everything on the altar and brings the result back.
 
-You need Minecraft 26.1.2, NeoForge and Refined Storage 3.6.0 or newer. You also need at least one of the [supported mods](/mods/), or there won't be an altar to use.
+You need NeoForge and Refined Storage. These are the versions it works with:
+
+<VersionTable />
+
+Most of this wiki is the same for every version. If something is different, the page says so.
+
+You also need at least one of the [supported mods](/mods/), or there won't be an altar to use.
 
 ## The two items
 

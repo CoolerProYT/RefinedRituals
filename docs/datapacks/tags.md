@@ -34,7 +34,7 @@ The assembler puts items in the Hephaestus Forge when it's low on an essence. It
 data/refinedrituals/tags/item/not_used_as_essence.json
 ```
 
-Ecto Blasters and Enchanted Souls are in it by default. To protect another item, add it:
+Ecto Blasters and Enchanted Souls are in it by default. On 1.21.1 there are no Ecto Blasters, and enchanted items are never used. To protect another item, add it:
 
 ```json
 {
